@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bài học · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header>
+<main class="learn-shell">
+  <div class="learn-top"><a class="backlink" href="index.html">← Trang học tập</a><span class="eyebrow">AEL · Learning space</span></div>
+  <section class="hero-panel"><div class="eyebrow">Bài học của bạn</div><h1 id="t">Đang tải bài học...</h1><p>Khám phá kiến thức, luyện tập theo từng bước và chủ động theo dõi quá trình học.</p><div class="lesson-meta"><span>📘 Nội dung học</span><span>🎧 Nghe & phát âm</span><span>✍️ Thực hành</span></div></section>
+  <section class="learn-card lesson-body"><div id="b"></div><p id="msg" role="status"></p></section>
+</main>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/guard.js"></script>
+<script>
+const u=need(),id=new URLSearchParams(location.search).get('id')||'';let D=null;
+const nl=s=>esc(s).replace(/\n/g,'<br>');
+(async()=>{const r=await api({a:'lesson',lid:id});if(r.error){$('t').textContent='Không mở được bài học';$('msg').innerHTML='<span class="bad">'+esc(r.error)+'</span>';return}
+D=r.data;$('t').textContent=D.name;let h='';
+if(r.video&&r.video.url){h+='<section class="lesson-section"><div class="section-kicker">Video hội thoại</div><h3>🎬 Video hội thoại Avatar</h3><video controls playsinline preload="metadata" style="width:100%;max-height:420px;border-radius:14px" src="'+esc(r.video.url)+'"></video>'+(r.video.captions?'<p><a target="_blank" rel="noopener" href="'+esc(r.video.captions)+'">Mở phụ đề</a></p>':'')+'</section>';}
+if(D.goal.length)h+='<section class="lesson-section"><div class="section-kicker">01 · Mục tiêu</div><h3>Mục tiêu bài học</h3><ul>'+D.goal.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul></section>';
+if(D.vocab.length)h+='<section class="lesson-section"><div class="section-kicker">02 · Vocabulary</div><h3>Từ vựng trọng tâm</h3><div class="scroll"><table class="vtab"><tr><th></th><th>Từ</th><th>Nghĩa</th><th>Ví dụ / phiên âm</th></tr>'+D.vocab.map((v,k)=>'<tr><td><button class="g" onclick="say(D.vocab['+k+'][0])" aria-label="Nghe">🔊</button></td><td><b>'+esc(v[0])+'</b></td><td>'+esc(v[1])+'</td><td>'+esc(v[2])+'</td></tr>').join('')+'</table></div></section>';
+if(D.dialogue.length)h+='<section class="lesson-section"><div class="section-kicker">03 · Dialogue</div><h3>Hội thoại mẫu</h3><p><button class="g" onclick="playAll()">▶ Nghe cả hội thoại</button><button class="g" onclick="speechSynthesis.cancel()">⏹ Dừng</button></p>'+D.dialogue.map((d,k)=>'<div class="res"><button class="g" onclick="say(D.dialogue['+k+'][1])" aria-label="Nghe">🔊</button> '+(d[0]?'<b>'+esc(d[0])+':</b> ':'')+esc(d[1])+'</div>').join('')+'</section>';
+const blk=a=>a.map(x=>x.h?'<h4>'+esc(x.t)+'</h4>':'<p>'+nl(x.t)+'</p>').join('');
+if(D.content.length)h+='<section class="lesson-section"><div class="section-kicker">04 · Explore</div><h3>Nội dung bài học</h3>'+blk(D.content)+'</section>';
+if(D.grammar.length)h+='<section class="lesson-section"><div class="section-kicker">05 · Language focus</div><h3>Ngữ pháp</h3>'+blk(D.grammar)+'</section>';
+if(D.tips.length)h+='<div class="note"><b>Ghi nhớ</b><br>'+D.tips.map(esc).join('<br>')+'</div>';
+if(D.speak.length)h+='<section class="lesson-section"><div class="section-kicker">06 · Speaking practice</div><h3>Luyện nói theo mẫu</h3><p class="note">Nghe mẫu, bấm 🎙 và đọc theo. Chỉ để tự luyện, không tính vào Level. Âm thanh do dịch vụ nhận dạng giọng nói của trình duyệt xử lý.</p>'+D.speak.map((s,k)=>'<div class="res"><b>'+esc(s)+'</b><br><button class="g" onclick="say(D.speak['+k+'])">🔊 Nghe mẫu</button><button onclick="rd('+k+',this)">🎙 Đọc theo</button><div id="sp'+k+'"></div></div>').join('')+'</section>';
+$('b').innerHTML=h+'<div class="study-actions"><span class="cf">Hoàn thành nội dung trước khi chuyển sang luyện tập.</span><a class="btn hero-action" href="learn.html">Bắt đầu luyện tập →</a></div>'})();
+function playAll(){speechSynthesis.cancel();D.dialogue.forEach(d=>{const s=new SpeechSynthesisUtterance(d[1]);s.lang='en-US';s.rate=.9;speechSynthesis.speak(s)})}
+const busy={};
+function rd(k,b){if(busy[k]){try{busy[k].stop()}catch(e){}return}const t0=Date.now();let txt='';b.textContent='⏹ Dừng';
+busy[k]=listen(r=>{if(r.err)$('sp'+k).innerHTML='<span class="bad">'+esc(r.err)+'</span>';if(r.text)txt=r.text;
+if(r.end){busy[k]=null;b.textContent='🎙 Đọc lại';if(!txt)return;api({a:'shadow',lesson:id,ref:D.speak[k],text:txt,secs:Math.round((Date.now()-t0)/1000)}).then(z=>{if(z.error){$('sp'+k).innerHTML='<span class="bad">'+esc(z.error)+'</span>';return}
+$('sp'+k).innerHTML=z.d.map(w=>'<span class="'+(w.ok?'w-ok':'w-bad')+'">'+esc(w.w)+'</span>').join(' ')+' <small>('+z.sc+'% khớp)</small><br><small>Nghe được: '+esc(txt)+'</small>'})}});if(!busy[k])b.textContent='🎙 Đọc theo'}
+</script></html>

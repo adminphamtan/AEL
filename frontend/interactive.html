@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEL Interactive Learning</title><meta name="theme-color" content="#173b67">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header id="h"></header>
+<main class="learn-shell">
+ <div class="learn-top"><a class="backlink" href="index.html">← Trang học tập</a><span class="eyebrow">AEL · Interactive studio</span></div>
+ <section class="hero-panel"><div class="eyebrow">Active learning</div><h1 id="ix-title">AEL Interactive Learning</h1><p id="ix-subtitle">Hoạt động tương tác được thiết kế theo kỹ năng và trình độ.</p></section>
+ <section class="learn-card ix-intro">
+  <div id="ix-reason" class="rec" hidden></div>
+  <div id="ix-progress" class="ix-progress" hidden></div>
+  <div id="ix-stage"><p>Đang tải hoạt động...</p></div>
+  <div id="ix-feedback" aria-live="polite"></div>
+  <div class="ix-actions"><button id="ix-check" hidden>Kiểm tra câu trả lời</button><button id="ix-next" hidden>Tiếp tục</button></div>
+  <p id="ix-error" class="bad" role="alert"></p>
+ </section>
+ <section class="learn-card"><h3>Lưu ý</h3><p class="cf">Đây là hoạt động khảo sát và luyện tập tương tác bổ trợ. Kết quả không thay thế bài kiểm tra đầu vào/đầu ra chính thức và không tự động thay đổi Level của AEL.</p><p class="cf">Ở các câu nghe, trình duyệt sử dụng chức năng đọc văn bản thành tiếng. Hãy bật loa và dùng tai nghe nếu có.</p></section>
+</main>
+<script src="js/config.js"></script><script src="js/app.js"></script>
+<script>
+const u=need(),params=new URLSearchParams(location.search);
+const mode=['diagnostic','practice','progress'].includes(params.get('mode'))?params.get('mode'):'practice';
+const titles={diagnostic:'Khảo sát tương tác ban đầu',practice:'Luyện tập tương tác thích ứng',progress:'Đánh giá tiến trình tương tác'};
+$('ix-title').textContent=titles[mode];
+$('ix-subtitle').textContent=mode==='practice'?'Hệ thống lựa chọn hoạt động theo hồ sơ bằng chứng (TN1) hoặc trình tự cố định (TN2).':'Biểu mẫu bổ trợ dùng cùng nội dung và trình tự cho TN1 và TN2; không thay thế bài đo chính thức.';
+let session=null,items=[],pos=0,current=null,startedAt=0,hintUsed=false,answerValue=null,locked=false;
+const skillNames={l:'Listening',r:'Reading',s:'Speaking',w:'Writing'};
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+function setError(t){$('ix-error').textContent=t||''}
+function start(){
+ api({a:'interactiveNext',mode}).then(r=>{
+  if(r.error){setError(r.error);$('ix-stage').textContent='Không thể bắt đầu hoạt động.';return}
+  session=r.sessionId;items=r.items||[];
+  $('ix-reason').hidden=false;$('ix-reason').textContent=(r.focus?'Kỹ năng ưu tiên: '+skillNames[r.focus]+'. ':'')+r.reason;
+  show();
+ }).catch(()=>setError('Không kết nối được máy chủ.'));
+}
+function progress(){ $('ix-progress').hidden=false;$('ix-progress').textContent='Hoạt động '+(pos+1)+' / '+items.length; }
+function optionList(options,selected,onPick){
+ const box=el('div','ix-options');
+ (options||[]).forEach((v,i)=>{const b=el('button','g ix-option',v);b.type='button';if(selected()===i)b.classList.add('sel');b.onclick=()=>{onPick(i);[...box.children].forEach((x,k)=>x.classList.toggle('sel',k===i))};box.append(b)});
+ return box;
+}
+function chipBoard(tokens,slots,initial){
+ const wrap=el('div','ix-builder'),bank=el('div','bank'),answer=el('div','ix-slots');
+ const used=new Set(),picked=Array(slots).fill(null);
+ const redraw=()=>{
+  bank.innerHTML='';answer.innerHTML='';
+  tokens.forEach((t,i)=>{if(used.has(i))return;const b=el('button','chip',t);b.type='button';b.draggable=true;
+   b.onclick=()=>{const k=picked.indexOf(null);if(k>=0){picked[k]=i;used.add(i);redraw()}};
+   b.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(i))};bank.append(b)});
+  for(let k=0;k<slots;k++){const s=el('button','slot'+(picked[k]!=null?' full':''),picked[k]!=null?tokens[picked[k]]:'Thả từ');s.type='button';
+   s.onclick=()=>{if(picked[k]!=null){used.delete(picked[k]);picked[k]=null;redraw()}};
+   s.ondragover=e=>e.preventDefault();s.ondrop=e=>{e.preventDefault();const i=+e.dataTransfer.getData('text/plain');if(!Number.isInteger(i)||used.has(i))return;if(picked[k]!=null)used.delete(picked[k]);picked[k]=i;used.add(i);redraw()};answer.append(s)}
+ };
+ redraw();wrap.append(answer,bank);
+ return {node:wrap,get:()=>picked.map(i=>i==null?'':tokens[i]),ready:()=>picked.every(i=>i!=null)};
+}
+function show(){
+ current=items[pos];startedAt=Date.now();hintUsed=false;answerValue=null;locked=false;
+ $('ix-feedback').innerHTML='';setError('');$('ix-check').hidden=false;$('ix-next').hidden=true;$('ix-check').disabled=false;
+ progress();
+ const host=$('ix-stage');host.innerHTML='';
+ const meta=el('p','cf',skillNames[current.skill]+' · Level '+current.level+' · '+current.difficulty);
+ host.append(meta,el('h3','',current.title),el('p','',current.prompt));
+ const st=current.stimulus||{};
+ if(current.type==='drag_drop'){
+  host.append(el('p','ix-question',st.sentence||''));
+  const board=chipBoard(st.bank||[],st.slots||1);
+  host.append(board.node);current.getAnswer=board.get;current.ready=board.ready;
+ } else if(current.type==='sentence_builder'){
+  if(st.meaning)host.append(el('p','ix-meaning','Nghĩa gợi ý: '+st.meaning));
+  const tokens=(st.tokens||[]).slice().sort(()=>Math.random()-.5);
+  const board=chipBoard(tokens,tokens.length);
+  host.append(board.node);current.getAnswer=board.get;current.ready=board.ready;
+ } else if(current.type==='reading_mission'){
+  host.append(el('div','ix-passage',st.passage||''),el('p','ix-question',st.question||''));
+  let picked=null;host.append(optionList(st.options,()=>picked,v=>{picked=v;answerValue=v}));current.getAnswer=()=>picked;current.ready=()=>picked!==null;
+ } else if(current.type==='listening_challenge'){
+  const listen=el('button','g','🔊 Nghe đoạn thông tin');listen.type='button';let plays=0;listen.onclick=()=>{if(plays>=2)return;plays++;say(st.audio_text||'');listen.textContent='🔊 Nghe lại ('+(2-plays)+' lượt còn lại)';if(plays>=2)listen.disabled=true};host.append(listen,el('p','ix-question',st.question||''));
+  let picked=null;host.append(optionList(st.options,()=>picked,v=>{picked=v;answerValue=v}));current.getAnswer=()=>picked;current.ready=()=>picked!==null;
+ } else if(current.type==='dialogue_choice'){
+  host.append(el('div','ix-dialogue',st.dialogue||''),el('p','ix-question',st.question||''));
+  let picked=null;host.append(optionList(st.options,()=>picked,v=>{picked=v;answerValue=v}));current.getAnswer=()=>picked;current.ready=()=>picked!==null;
+ } else if(current.type==='picture_context'){
+  const visual=el('div','ix-visual',st.visual||'');visual.setAttribute('role','img');visual.setAttribute('aria-label',st.alt||'Hình minh họa');host.append(visual,el('p','cf',st.alt||''),el('p','ix-question',st.question||''));
+  let picked=null;host.append(optionList(st.options,()=>picked,v=>{picked=v;answerValue=v}));current.getAnswer=()=>picked;current.ready=()=>picked!==null;
+ } else {
+  host.append(el('p','bad','Dạng hoạt động chưa được hỗ trợ.'));
+  current.ready=()=>false;current.getAnswer=()=>null;
+ }
+ const hint=el('button','g ix-hint','Xem gợi ý');hint.type='button';hint.onclick=()=>{hintUsed=true;$('ix-feedback').innerHTML='<div class="ix-hint-text">💡 '+esc(current.hint||'Hãy đọc kỹ yêu cầu và tìm từ khóa.')+'</div>';hint.disabled=true};
+ host.append(hint);
+ current.hintUsed=()=>hintUsed;
+}
+$('ix-check').onclick=async()=>{
+ if(!current||!current.ready()){setError('Hãy hoàn thành câu trả lời trước khi kiểm tra.');return}
+ $('ix-check').disabled=true;setError('');
+ const answer=current.getAnswer();
+ const r=await api({a:'interactiveAnswer',session_id:session,item_id:current.id,answer,hint_used:current.hintUsed(),response_time_sec:Math.round((Date.now()-startedAt)/1000)});
+ if(r.error){setError(r.error);$('ix-check').disabled=false;return}
+ $('ix-feedback').innerHTML='<div class="ix-result '+(r.correct?'good':'needs')+'"><b>'+(r.correct?'✓ Chính xác':'Chưa chính xác')+'</b><p>'+esc(r.feedback||'')+'</p>'+(r.done?'<p><b>Đáp án:</b> '+esc(Array.isArray(r.solution)?r.solution.join(' '):r.solution)+'</p><p>'+esc(r.explanation||'')+'</p>':'<p>Thử lại một lần nữa. Bạn có thể xem gợi ý.</p>')+'</div>';
+ if(r.done){locked=true;$('ix-check').hidden=true;$('ix-next').hidden=false;$('ix-next').textContent=pos===items.length-1?'Xem kết quả':'Hoạt động tiếp theo';}
+ else $('ix-check').disabled=false;
+};
+$('ix-next').onclick=async()=>{
+ if(!locked)return;
+ pos++;
+ if(pos<items.length){show();return}
+ $('ix-next').disabled=true;$('ix-stage').textContent='Đang tổng hợp kết quả...';
+ const r=await api({a:'interactiveFinish',session_id:session});
+ if(r.error){setError(r.error);$('ix-next').disabled=false;return}
+ $('ix-progress').hidden=true;$('ix-feedback').innerHTML='';
+ $('ix-stage').innerHTML='<div class="ix-summary"><h3>Hoàn thành hoạt động!</h3><p>Độ chính xác: <b>'+r.accuracy+'%</b></p><p>Số câu đúng: '+r.correct+'/'+r.total+'</p><p class="cf">'+esc(r.reason||'')+'</p><a class="btn" href="index.html">Về trang học</a> <a class="btn g" href="interactive.html?mode=practice">Luyện tập tiếp</a></div>';
+ $('ix-next').hidden=true;
+};
+start();
+</script>
+</body></html>

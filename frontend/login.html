@@ -1,0 +1,10 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header><main><div class="card" style="max-width:440px;margin:auto"><h2>Đăng nhập</h2>
+<p><label>Mã học sinh (do giáo viên cấp, ví dụ LAB12-01; không dùng tên thật)<input id="id" autocomplete="off"></label></p>
+<p><label>Mã PIN (giáo viên cấp riêng cho em)<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><small>PIN do giáo viên phát. Chỉ học sinh trong danh sách nghiên cứu đã có phiếu đồng ý mới đăng nhập được. Quên PIN thì nhờ giáo viên cấp lại.</small></p>
+<p class="note"><label><input type="checkbox" id="ok" style="width:auto"> Tôi hiểu AI chỉ là công cụ hỗ trợ, có thể sai; hệ thống ghi lại việc học và các cuộc hội thoại của tôi với AI (chỉ lưu văn bản, không lưu âm thanh giọng nói; khi dùng micro, âm thanh được dịch vụ nhận dạng giọng nói của trình duyệt xử lý); hệ thống cũng đếm số lần dán/sao chép và thời gian làm bài (không lưu nội dung đó) để Giáo viên AI và giáo viên hỗ trợ giám sát việc tự học; tôi (và phụ huynh) đã ký phiếu đồng ý tham gia nghiên cứu.</label></p>
+<button id="go" onclick="go()">Vào học</button> <small id="e" class="bad"></small><p><small>Giáo viên hoặc quản trị: <a href="staff.html">đăng nhập tại đây</a>.</small></p></div></main><script src="js/config.js"></script><script src="js/app.js"></script>
+<script>async function go(){const e=$('e');if(!$('ok').checked)return e.textContent='Hãy tích vào ô đồng ý.';e.textContent='Đang kiểm tra...';$('go').disabled=true;
+const r=await api({a:'login',id:$('id').value.trim(),pin:$('pin').value});$('go').disabled=false;
+if(r.error)return e.textContent='Lỗi: '+r.error;sessionStorage.setItem('u',JSON.stringify(r));location.href='welcome.html'}
+document.addEventListener('keydown',ev=>{if(ev.key=='Enter')go()})</script></html>

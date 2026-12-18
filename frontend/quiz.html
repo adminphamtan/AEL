@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đánh giá · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header>
+<main class="learn-shell">
+ <div class="learn-top"><a class="backlink" href="index.html">← Trang học tập</a><span class="eyebrow">AEL · Assessment</span></div>
+ <section class="hero-panel"><div class="eyebrow">Learning checkpoint</div><h1 id="t">Đang chuẩn bị bài đánh giá...</h1><p>Hãy tự hoàn thành bài làm trong điều kiện trung thực. Bài đánh giá không sử dụng AI hoặc tài liệu tra cứu.</p><div class="lesson-meta"><span>🧭 Tự đánh giá năng lực</span><span>🔒 Không dùng AI</span></div></section>
+ <section class="learn-card">
+  <div class="study-head"><div><div class="section-kicker">Assessment form</div><h2>Phiếu trả lời</h2></div><span class="study-counter" id="qcount">Đang tải câu hỏi...</span></div>
+  <div id="f" class="question-surface"></div>
+  <div class="study-actions"><p id="m" role="status"></p><button id="sb" onclick="done()" hidden>Nộp bài</button></div>
+ </section>
+</main>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/guard.js"></script>
+<script>
+const u=need(),k=new URLSearchParams(location.search).get('t')||'pre';let items=[];
+(async()=>{const r=await api({a:'next',mode:'quiz',k});if(r.error){$('t').textContent='Không thể làm bài';$('m').innerHTML='<span class="bad">'+esc(r.error)+'</span>';return}
+items=r.items;$('t').textContent=(QN[k]||'Kiểm tra trước học')+' · không dùng AI, không tra cứu';$('qcount').textContent=items.length+' câu hỏi';
+$('f').innerHTML=items.map((x,n)=>'<section class="lesson-section"><p><b>Câu '+(n+1)+'</b> <small>'+SK[x.s]+'</small></p><pre>'+esc(x.q)+'</pre>'+(x.s=='l'?'<p><button class="g" id="pl'+n+'" onclick="play('+n+')">🔊 Nghe (còn 2 lượt)</button></p>':'')+x.o.map((o,j)=>'<label><input type="radio" name="q'+n+'" value="'+j+'" style="width:auto"> '+esc(o)+'</label>').join('')+'</section>').join('');
+$('sb').hidden=false})();
+const pc={};function play(n){pc[n]=(pc[n]||0)+1;say(items[n].u);const b=$('pl'+n),left=2-pc[n];b.textContent='🔊 Nghe (còn '+left+' lượt)';if(left<=0)b.disabled=true}
+async function done(){const a={};items.forEach((x,n)=>{const v=document.querySelector('input[name=q'+n+']:checked');if(v)a[x.i]=+v.value});
+const miss=items.length-Object.keys(a).length;if(miss&&!confirm('Còn '+miss+' câu chưa trả lời. Vẫn nộp bài?'))return;
+$('sb').disabled=true;const r=await api({a:'submit',ans:a});if(r.error){$('m').innerHTML='<span class="bad">'+esc(r.error)+'</span>';$('sb').disabled=false;return}
+$('sb').hidden=true;$('f').innerHTML='<div class="study-result"><div class="section-kicker">Assessment completed</div><h2>Đã nộp bài</h2><p>Điểm: <b>'+r.pc+'%</b></p><p>Từ vựng '+f(r.by.v)+'% · Ngữ pháp '+f(r.by.g)+'% · Nghe '+f(r.by.l)+'%.</p></div>';$('m').innerHTML='<a href="index.html">Trở về trang học tập</a>'}
+</script></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luyện tập · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header>
+<main class="learn-shell">
+ <div class="learn-top"><a class="backlink" href="index.html">← Trang học tập</a><span class="eyebrow">AEL · Practice studio</span></div>
+ <section class="hero-panel"><div class="eyebrow">Learning by doing</div><h1 id="t">Đang chuẩn bị bài luyện tập...</h1><p>Đọc kỹ yêu cầu, hoàn thành từng hoạt động và xem phản hồi sau khi nộp bài.</p></section>
+ <div class="study-layout">
+  <section class="study-main learn-card">
+   <div class="study-head"><div><div class="section-kicker">Hoạt động học tập</div><h1>Không gian luyện tập</h1></div><span class="study-counter" id="counter">Đang tải...</span></div>
+   <div class="study-progress" aria-label="Tiến độ bài làm"><span id="progress-fill"></span></div>
+   <div id="pg"></div>
+   <div id="b" class="question-surface"></div>
+   <div class="study-actions"><p id="msg" role="status"></p><button id="nx" hidden>Tiếp tục →</button></div>
+  </section>
+  <aside class="study-aside">
+   <section class="learn-card"><div class="section-kicker">Study guide</div><h3>Mẹo hoàn thành</h3><ul><li>Đọc kỹ hướng dẫn trước khi trả lời.</li><li>Với bài kéo thả, có thể bấm để chọn trên điện thoại.</li><li>Kiểm tra câu trả lời trước khi chuyển tiếp.</li></ul><p class="cf">Kết quả hoạt động được ghi nhận theo cơ chế hiện có của AEL.</p></section>
+  </aside>
+ </div>
+</main>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/guard.js"></script><script src="js/items.js"></script>
+<script>
+const u=need(),Q=new URLSearchParams(location.search),M=Q.get('m'),md=['place','listen','speak','read'].indexOf(M)>=0?M:'practice',code=(Q.get('code')||'').slice(0,20);
+const TT={place:'Bài xếp Level',practice:'Luyện tập',listen:'Luyện nghe',read:'Luyện đọc',speak:'Luyện nói'};let items=[],i=0,st=null,talk=0;const ans={};
+(async()=>{const r=await api({a:'next',mode:md,code,asr:ASR?1:0});if(r.error){$('t').textContent='Không thể bắt đầu';$('msg').innerHTML='<span class="bad">'+esc(r.error)+'</span> <a href="index.html">Về trang học</a>';return}
+items=r.items;$('t').textContent=TT[md];if(r.rec)$('pg').insertAdjacentHTML('beforebegin','<div class="rec"><b>🎯 Hôm nay hệ thống ưu tiên: '+esc(r.rec.name)+'</b><br><small>'+esc(r.rec.why)+'</small></div>');show()})();
+function show(){if(i>=items.length)return fin();const x=items[i];
+$('counter').textContent='Câu '+(i+1)+' / '+items.length;$('progress-fill').style.width=(i/items.length*100)+'%';
+$('pg').innerHTML='<p><b>Câu '+(i+1)+'/'+items.length+'</b> <small>'+esc(SK[x.s]||'')+'</small>'+(x.rv?' <span class="badge">Ôn lại</span>':'')+'</p>';
+st=Items.render(x,$('b'),{change:upd,maxPlays:0});$('nx').hidden=false;$('nx').textContent=i==items.length-1?'Nộp bài':'Tiếp tục →';upd()}
+function upd(){if(typeof st=='undefined'||!st)return;$('nx').disabled=!st.ready()}
+$('nx').onclick=()=>{const x=items[i];ans[x.i]=st.get();if(st.talk)talk+=st.talk;i++;show()};
+async function fin(){$('nx').hidden=true;$('pg').innerHTML='';$('progress-fill').style.width='100%';$('counter').textContent='Đã hoàn thành';$('b').innerHTML='<p>Đang tổng hợp kết quả...</p>';const r=await api({a:'submit',ans,talk});$('b').innerHTML='';
+if(r.error){$('msg').innerHTML='<span class="bad">'+esc(r.error)+'</span> <a href="index.html">Về trang học</a>';return}
+if(md=='place'){$('b').innerHTML='<div class="study-result"><h3>Kết quả xếp Level</h3><p>Đã xếp Level: <b>'+r.place+' – '+esc(LV[r.place])+'</b> (đúng '+r.acc+'%).</p></div>';$('msg').innerHTML='<a href="index.html">Về trang học</a>';return}
+const R={};r.results.forEach(x=>R[x.i]=x);
+$('b').innerHTML='<div class="study-result"><div class="section-kicker">Practice summary</div><h3>Kết quả: '+r.acc+'%</h3>'+items.map((x,n)=>'<div><small>Câu '+(n+1)+'</small>'+Items.result(x,R[x.i])+'</div>').join('')+'</div>';
+$('msg').innerHTML='<p>Level hiện tại: <b>'+r.level+' – '+esc(LV[r.level])+'</b>'+(r.changed?' <span class="badge">Level đã thay đổi</span>':'')+'<br><small>'+esc(r.reason)+'</small></p><a class="btn" href="learn.html?m='+md+(code?'&code='+encodeURIComponent(code):'')+'">Luyện tiếp</a><a class="btn g" href="index.html">Về trang học</a>'}
+</script></html>

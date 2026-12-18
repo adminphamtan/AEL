@@ -1,0 +1,1 @@
+AEL 2.7.2 STAGING CANDIDATE – Real Data Security & Consent Foundation. Not production-ready. See AEL_2.7.2_README.md and docs/SECURITY_REVIEW_2.7.2.md.

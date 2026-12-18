@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luyện viết · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header>
+<main class="learn-shell">
+ <div class="learn-top"><a class="backlink" href="index.html">← Trang học tập</a><span class="eyebrow">AEL · Writing studio</span></div>
+ <section class="hero-panel"><div class="eyebrow">Express your ideas</div><h1>✍ Luyện viết tiếng Anh</h1><p>Phát triển khả năng diễn đạt qua từng chủ đề và tự hoàn thiện bản viết của mình.</p></section>
+ <section class="learn-card">
+  <div class="section-kicker">Writing task</div><h2>Không gian viết</h2>
+  <p class="note">Viết ngắn bằng tiếng Anh. Ô viết <b>không cho dán</b>; hãy tự gõ. Không ghi tên thật, địa chỉ, số điện thoại. AI chỉ nhận xét để bạn tự sửa, <b>không cho điểm</b>; điểm Viết do giáo viên chấm theo rubric. Bài viết được lưu cho nghiên cứu.</p>
+  <div id="b">Đang tải...</div><p id="msg" role="status"></p>
+ </section>
+</main>
+<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/guard.js"></script>
+<script>const u=need();let P=[];
+(async()=>{const r=await api({a:'wprompt'});if(r.error){$('b').innerHTML='<span class="bad">'+esc(r.error)+'</span>';return}P=r.prompts;
+ $('b').innerHTML='<label>Chọn đề<select id="k">'+P.map(p=>'<option value="'+p.k+'">'+esc(p.t)+'</option>').join('')+'</select></label><textarea id="tx" rows="7" maxlength="1500" placeholder="Write here..." style="margin-top:10px"></textarea><p><small id="wc"></small></p><button id="go">Nộp bài viết</button>';
+ const upd=()=>{const n=($('tx').value.trim().match(/\S+/g)||[]).length,p=P.find(x=>x.k==$('k').value);$('wc').textContent=n+' từ (cần ít nhất '+p.min+')';$('go').disabled=n<p.min};
+ let t0=0;$('tx').addEventListener('input',()=>{if(!t0)t0=Date.now()});$('tx').oninput=upd;$('k').onchange=upd;upd();
+ $('go').onclick=async()=>{$('go').disabled=true;$('msg').textContent='Đang gửi...';const r=await api({a:'write',k:$('k').value,text:$('tx').value,secs:t0?Math.round((Date.now()-t0)/1000):0});if(r.error){$('msg').innerHTML='<span class="bad">'+esc(r.error)+'</span>';upd();return}
+  $('msg').innerHTML='<div class="rec"><b>Đã lưu ('+r.words+' từ).</b> Giáo viên sẽ chấm theo rubric.'+(r.fb?'<br><b>🤖 Nhận xét hỗ trợ của AI (có thể sai):</b><br>'+esc(r.fb).replace(/\n/g,'<br>'):'<br><small>AI chưa nhận xét được lúc này.</small>')+'</div><a class="btn" href="write.html">Viết bài khác</a><a class="btn g" href="index.html">Về trang học</a>';$('b').innerHTML=''}})()</script></html>

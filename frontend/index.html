@@ -1,0 +1,53 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trang học · AEL Research</title><meta name="theme-color" content="#173b67"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/style.css">
+<header id="h"></header><main>
+<div class="card"><h2>Lộ trình học</h2><p class="note">Nhóm của bạn: <b id="g"></b>. AI chỉ là công cụ hỗ trợ, có thể sai. Hệ thống ghi lại việc học và các cuộc hội thoại với AI.</p><div id="c">Đang tải...</div></div>
+<div class="card" id="growth-card" hidden><h3>📈 Individual Learning Growth Report – Báo cáo tiến bộ cá nhân</h3><p class="cf">Chỉ hiển thị điểm đánh giá chính thức theo từng đợt. Điểm luyện tập và Mini Challenge không được dùng thay thế.</p><div id="growth-summary"></div><div class="scroll"><table class="vtab" id="growth-table"></table></div><h4>Lịch sử điều chỉnh lộ trình</h4><div id="adaptation-history"></div></div>
+<div class="card" id="pf" hidden><h3>Hồ sơ năng lực 4 kỹ năng</h3><div class="grid"><div id="rd"></div><div id="pl"></div></div><p class="cf">Điểm từng kỹ năng là tỉ lệ làm đúng trong các bài luyện (Viết do giáo viên chấm theo rubric). Độ tin cậy tăng khi làm nhiều câu hơn. Mức Level là thang mô tả nội bộ của hệ thống, chưa quy đổi sang CEFR.</p><div id="rec"></div></div>
+<div class="card" id="tt" hidden><h3>🧑‍🏫 Giáo viên AI nhắc bạn</h3><ul id="tm" style="margin:6px 0 6px 18px"></ul><small>Giáo viên AI chỉ ghi nhận quá trình học (số câu, thời gian, số lần dán/sao chép) để hỗ trợ kịp thời; không dùng để chấm điểm và không lưu nội dung bạn gõ ngoài bài nộp.</small></div>
+<div class="card" id="lc"><h3>Bài học</h3><div id="ls"><small>Mở sau khi làm bài xếp Level.</small></div></div>
+<div class="card" id="ix-card" hidden>
+<h3>🎯 Interactive Learning Experience</h3>
+<p class="note">Khảo sát bổ trợ, luyện tập tương tác và đánh giá tiến trình theo bốn kỹ năng.</p>
+<div class="ix-link-grid">
+<a class="btn g" href="interactive.html?mode=diagnostic">Khảo sát tương tác</a>
+<a class="btn" href="interactive.html?mode=practice">Luyện tập tương tác</a>
+<a class="btn g" href="interactive.html?mode=progress">Đánh giá tiến trình</a>
+</div>
+<p class="cf">TN1: đề xuất thích ứng theo bằng chứng kỹ năng. TN2: trình tự cố định với cùng ngân hàng hoạt động. Đây là hoạt động bổ trợ, không thay thế bài kiểm tra chính thức.</p>
+</div>
+<div class="card" id="wk" hidden><h3>Mục tiêu tuần và tiến bộ</h3><div class="kpi" id="kpi"></div><h3 style="margin-top:16px">Điểm mạnh, điểm cần luyện</h3><div id="sk"></div><p id="weak"></p><h3>Độ chính xác 8 buổi gần nhất (%)</h3><div id="rc"></div></div>
+<div class="card"><h3>Kiểm tra</h3><p><small>Mỗi bài chỉ làm một lần, không dùng AI, không tra cứu. Giáo viên mở bài theo lịch nghiên cứu.</small></p><div id="q"></div></div>
+<div class="card"><h3>Sắp ra mắt</h3><div class="grid">
+<a class="soon" href="soon.html?m=pron" style="text-decoration:none"><b>🎙 Phân tích phát âm chi tiết</b><span class="badge">Đang nâng cấp</span><br><small>Chấm từng âm, ngữ điệu, độ lưu loát. Hiện mới đối chiếu từ nói với câu mẫu.</small></a>
+<a class="soon" href="soon.html?m=challenge" style="text-decoration:none"><b>🎯 AI Challenge</b><span class="badge">Đang nâng cấp</span><br><small>Tình huống và trò chơi từ vựng theo Level.</small></a>
+<a class="soon" href="soon.html?m=lv45" style="text-decoration:none"><b>🚀 Level 4–5</b><span class="badge">Đang nâng cấp</span><br><small>Học liệu giao tiếp thực tế và hội thoại tự nhiên.</small></a></div></div></main><script>if(location.hash.indexOf("#/")==0){location.replace(location.hash.indexOf("dashboard")>0||location.hash.indexOf("admin")>0?"teacher.html":"login.html")}</script><script src="js/config.js"></script><script src="js/app.js"></script>
+<script>const u=need();api({a:'orientationStatus'}).then(o=>{if(o.error){$('c').textContent=o.error;return}if(!o.done){location.replace('welcome.html');return}$('g').textContent=GL[u.grp]||u.grp;
+if(u.grp!='DC')api({a:'tutor'}).then(r=>{if(r&&r.msgs&&r.msgs.length){$('tt').hidden=false;$('tm').innerHTML=r.msgs.map(m=>'<li>'+esc(m)+'</li>').join('')}});
+api({a:'me'}).then(p=>{if(p.error){$('c').innerHTML='<span class="bad">'+esc(p.error)+'</span>';return}
+let h='';
+if(p.place==null)h='<p>Bước đầu tiên: làm bài xếp Level (12 câu, có phần nghe — hãy bật loa).</p><a class="btn" href="learn.html?m=place">Làm bài xếp Level</a>';
+else if(p.grp!='DC'){
+ $('ix-card').hidden=false;
+ h='<p>Level hiện tại: <b>'+p.level+' – '+esc(LV[p.level])+'</b></p><div class="prog" title="Level '+p.level+'/'+p.maxLevel+'"><div style="width:'+(p.level/p.maxLevel*100)+'%"></div></div><small>Level 4–5: đang nâng cấp</small>'+
+ (p.grp=='TN1'?'<p>Chuỗi buổi đạt ≥80%: <b>'+p.streak+'/3</b>'+(p.reason?'<br><small>Lần xét gần nhất: '+esc(p.reason)+'</small>':'')+'</p>':'<p><small>'+esc(p.reason)+'</small></p>')+
+ '<a class="btn" href="learn.html">Luyện tập 5 câu</a><a class="btn g" href="learn.html?m=listen">🎧 Luyện nghe</a><a class="btn g" href="learn.html?m=read">📖 Luyện đọc</a><a class="btn g" href="write.html">✍ Luyện viết</a><a class="btn g" href="learn.html?m=speak" id="spk">🎙 Luyện nói</a><a class="btn g" href="coach.html">💬 AI Coach</a>';
+ api({a:'lessons'}).then(L=>{if(L.error||!L.rows.length){$('ls').innerHTML='<small>Chưa có bài học nào cho Level của bạn. Giáo viên sẽ tải bài lên.</small>';return}$('ls').innerHTML=L.rows.map(x=>'<a class="btn g" href="lesson.html?id='+encodeURIComponent(x.id)+'">📖 '+esc(x.title)+' <small>(L'+x.level+')</small></a>').join('')});
+ $('wk').hidden=false;
+ if(p.profile){$('pf').hidden=false;const P=p.profile;radar($('rd'),[{name:'Của bạn',color:'var(--c1)',v:{l:P.l.p,s:P.s.p,r:P.r.p,w:P.w.p}}]);
+  $('pl').innerHTML=['l','s','r','w','v','g'].map(k=>'<p><b>'+SK[k]+'</b>: '+(P[k].p==null?'–':P[k].p+'%')+' <span class="cf">(độ tin cậy: '+esc(P[k].c)+(P[k].n&&k!='w'?', '+P[k].n+' câu':'')+')</span></p>').join('');
+  if(p.rec){const r=p.rec;$('rec').innerHTML='<div class="rec"><b>🎯 Gợi ý hôm nay: '+esc(r.name)+'</b><br><small>'+esc(r.why)+'</small></div><details><summary class="cf">Vì sao hệ thống gợi ý như vậy?</summary><small>Điểm ưu tiên = 0,5×khoảng trống + 0,2×mức liên quan mục tiêu + 0,1×có bài phù hợp + 0,2×thời gian chưa luyện. Đây là mô hình ứng viên, đang hiệu chuẩn.</small><table class="vtab">'+p.recList.map(x=>'<tr><td>'+esc(x.name)+'<td>'+x.score+'<td><small>'+esc(x.why)+'</small></tr>').join('')+'</table></details>'}}
+ $('kpi').innerHTML='<div><b>'+p.week7+'/4</b><small>buổi luyện 7 ngày qua (mục tiêu 4)</small></div><div><b>'+p.days+'</b><small>ngày học liên tiếp</small></div><div><b>'+p.vocab+'</b><small>từ vựng làm đúng (trong kho hiện có)</small></div><div><b>'+p.sessions+'</b><small>tổng số buổi</small></div><div><b>'+(p.talkMin||0)+'</b><small>phút nói tiếng Anh</small></div>';
+ const S=p.skills;barRows($('sk'),Object.keys(S).map(k=>[SK[k],S[k].n?Math.round(S[k].ok/S[k].n*100):null]));
+ $('weak').innerHTML=p.weak?'Cần luyện thêm: <b>'+SK[p.weak]+'</b>.':'<small>Cần làm thêm ít nhất 4 câu mỗi kỹ năng để nhận gợi ý.</small>';
+ $('rc').innerHTML=p.recent.length?'<div style="display:flex;gap:6px;align-items:flex-end;height:80px">'+p.recent.map(a=>'<div title="'+a+'%" style="flex:1;background:var(--p);height:'+Math.max(4,a*.8)+'px;border-radius:4px 4px 0 0"></div>').join('')+'</div>':'<small>Chưa có buổi luyện nào.</small>'}
+else h='<p>Nhóm đối chứng học chương trình của trường, chỉ làm bài xếp Level và các bài kiểm tra.</p>';
+$('c').innerHTML=h;
+$('q').innerHTML=['pre','post','late'].map(k=>{const d=k in p.quiz,o=p.open[k];return '<a class="btn '+(d?'g ':'')+(!d&&!o?'off':'')+'" href="'+((!d&&o)?'quiz.html?t='+k:'#')+'">'+QN[k]+(d?' ✓ đã nộp':(!o?' (chưa mở)':''))+'</a>'}).join('');api({a:'growth'}).then(renderGrowth)})})
+function renderGrowth(g){if(!g||!g.rounds)return;const labels={l:'Listening',r:'Reading',s:'Speaking',w:'Writing',v:'Vocabulary',g:'Grammar'};const pre=g.rounds.pre,post=g.rounds.post,late=g.rounds.late,keys=['l','r','s','w','v','g'];
+ $('growth-card').hidden=false;
+ const available=keys.filter(k=>pre[k]!=null||post[k]!=null);
+ $('growth-summary').innerHTML=g.hasPrePost?'<p>Đã có dữ liệu đánh giá trước và sau ở ít nhất một kỹ năng. Mức thay đổi được tính bằng Post-test trừ Pre-test.</p>':'<p>Chưa đủ dữ liệu Pre-test và Post-test ghép cặp. Báo cáo sẽ tự cập nhật khi giáo viên hoàn tất đánh giá.</p>';
+ $('growth-table').innerHTML='<tr><th>Kỹ năng<th>Trước<th>Sau<th>Trễ<th>Thay đổi</tr>'+keys.map(k=>{const a=pre[k],b=post[k],z=late[k],d=a==null||b==null?null:b-a;return '<tr><td>'+labels[k]+'<td>'+(a==null?'–':a)+'<td>'+(b==null?'–':b)+'<td>'+(z==null?'–':z)+'<td>'+(d==null?'–':(d>0?'+':'')+d)+'</tr>'}).join('');
+ $('adaptation-history').innerHTML=g.adaptationHistory&&g.adaptationHistory.length?'<ul>'+g.adaptationHistory.slice(0,8).map(x=>'<li><b>'+esc(x.source)+' / '+esc(x.mode)+'</b> · '+esc(x.focus||'chưa ưu tiên')+' · '+esc(x.reason)+'</li>').join('')+'</ul>':'<small>Chưa có bản ghi điều chỉnh lộ trình.</small>';
+}
+</script></html>
