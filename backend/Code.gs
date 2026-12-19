@@ -1,10 +1,10 @@
 /* =====================================================================
    HỆ THỐNG HỌC TIẾNG ANH THÍCH ỨNG BẰNG AI – MÁY CHỦ (Google Apps Script)
-   Phiên bản ael-2.7.3 (staging: đóng góp và tự thẩm định học liệu). Nền tảng kế thừa 2.7.2. (staging: danh sách nghiên cứu + đồng thuận + rút lui + phân tích). Script phải tạo từ Google Sheet (Extensions → Apps Script).
+   Phiên bản ael-2.7.4 (staging: hợp nhất không gian làm việc giáo viên – nền tảng). Nền tảng kế thừa 2.7.2. (staging: danh sách nghiên cứu + đồng thuận + rút lui + phân tích). Script phải tạo từ Google Sheet (Extensions → Apps Script).
    Script properties: ADMIN_KEY (bắt buộc cho quản trị), REQUIRE_ROSTER ('0' chỉ để thử; mặc định bật), DIARY_KEY (nếu dùng nhật ký), GEMINI_KEY/MODEL (tùy chọn)
    Mọi việc chấm điểm, xếp Level, chọn bài đều chạy ở máy chủ.
    ===================================================================== */
-const VER = 'ael-2.7.3';
+const VER = 'ael-2.7.4';
 const RESEARCH_ALGO = 'confidence-shadow-1.0';
 const P = PropertiesService.getScriptProperties();
 const DAY = 86400000;
