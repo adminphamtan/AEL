@@ -1,0 +1,16 @@
+const mk=require('./gas-mock.cjs'),assert=require('assert');
+const S=mk(process.argv[2]),{call,state,sheets}=S;
+state.props.ADMIN_KEY='admin-secret';delete state.props.TEACHER_KEY;
+const admin=call({a:'tlogin',tid:'ADMIN',pw:'admin-secret'});assert(admin.tt);
+const teacher=call({a:'t_create',tt:admin.tt,name:'Giáo viên thử'});assert(teacher.tid);
+const login=call({a:'tlogin',tid:teacher.tid,pw:teacher.pw});assert(login.tt);
+const cls=call({a:'class_create',tt:login.tt,name:'Lớp thử'});assert(cls.cid);
+assert.equal(call({a:'content_list',tt:login.tt}).rows.length,0);
+assert.equal(call({a:'content_list',tt:admin.tt}).rows.length,0);
+sheets.ContentSubmissions.appendRow(['CS-TEST',teacher.tid,'Giáo viên thử',cls.cid,cls.grp,'lesson','Bài thử','Nội dung mẫu đủ dài','draft',new Date(),'','1','']);
+assert(/giáo viên/.test(call({a:'content_submit',tt:admin.tt,cid:cls.cid,title:'Bài',kind:'lesson',text:'Nội dung thử đủ dài để kiểm tra'}).error));
+assert(/lớp/.test(call({a:'content_submit',tt:login.tt,cid:'NO-SUCH',title:'Bài',kind:'lesson',text:'Nội dung thử đủ dài để kiểm tra'}).error));
+assert(/Chỉ giáo viên/.test(call({a:'content_review',tt:admin.tt,submission_id:'CS-TEST',action:'approve'}).error));
+assert(/Không tìm thấy/.test(call({a:'content_review',tt:login.tt,submission_id:'missing',action:'approve'}).error));
+assert.equal(call({a:'content_list',tt:login.tt}).rows.length,1);
+console.log('8 assertions passed: content endpoints, role restrictions, class ownership, no admin professional approval.');

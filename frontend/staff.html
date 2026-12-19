@@ -26,9 +26,9 @@ function msg(t,bad){const m=$('msg');m.hidden=!t;m.textContent=t||'';m.style.bac
 async function login(){$('le').textContent='Đang kiểm tra…';const r=await sapi({a:'tlogin',tid:$('tid').value.trim(),pw:$('pw').value});if(r.error)return $('le').textContent=r.error;sessionStorage.setItem(SSK,JSON.stringify(r));init()}
 async function logout(){try{await sapi({a:'t_logout'})}finally{sessionStorage.removeItem(SSK);location.reload()}}
 async function init(){S=ses();if(!S)return;const v=await sapi({a:'t_whoami'});if(v.error){sessionStorage.removeItem(SSK);location.reload();return}S=Object.assign(S,v);sessionStorage.setItem(SSK,JSON.stringify(S));$('lg').hidden=true;$('app').hidden=false;$('who').innerHTML=esc(S.name||S.tid)+' ('+(S.role=='admin'?'quản trị':esc(S.tid))+') <button class="g" onclick="logout()">Đăng xuất</button>';
- const tabs=S.role=='admin'?[['gv','Giáo viên'],['lop','Lớp'],['theo','Theo dõi lớp'],['nc','Công cụ nghiên cứu']]:[['lop','Lớp và mã học sinh'],['theo','Theo dõi lớp'],['tk','Tài khoản']];
+ const tabs=S.role=='admin'?[['gv','Giáo viên'],['lop','Lớp'],['theo','Theo dõi lớp'],['nc','Công cụ nghiên cứu']]:[['lop','Lớp và mã học sinh'],['theo','Theo dõi lớp'],['hl','Học liệu'],['tk','Tài khoản']];
  $('tabs').innerHTML=tabs.map(t=>'<button id="tb-'+t[0]+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>').join('');go(tabs[0][0])}
-async function go(t){TAB=t;msg('');[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.id=='tb-'+t));({gv:vGv,lop:vLop,theo:vTheo,nc:vNc,tk:vTk})[t]()}
+async function go(t){TAB=t;msg('');[...$('tabs').children].forEach(b=>b.classList.toggle('on',b.id=='tb-'+t));({gv:vGv,lop:vLop,theo:vTheo,nc:vNc,hl:vHocLieu,tk:vTk})[t]()}
 async function loadCls(){const r=await sapi({a:'class_list'});if(r.error){msg(r.error,1);return[]}CLS=r.rows;return CLS}
 /* ---------- Quản trị: giáo viên ---------- */
 async function vGv(){const r=await sapi({a:'t_list'});if(r.error)return msg(r.error,1);TCHS=r.rows;
@@ -91,6 +91,34 @@ function setLv(){act({a:'setlevel',sid:CURS,level:+$('lv').value,reason:$('lr').
 async function aiT(ai){const r=await sapi({a:'aiteacher',sid:CURS,days:14,ai:ai});if(r.error)return msg(r.error,1);$('ao').innerHTML='<div class="note">'+esc(r.text)+'</div>'}
 async function rsPin(){if(!confirm('Cấp lại PIN cho '+CURS+'?'))return;const r=await sapi({a:'issuepin',ids:CURS,force:1});if(r.error)return msg(r.error,1);$('ao').innerHTML=r.rows.length?'<p class="note">PIN mới: <span class="pw">'+esc(r.rows[0].pin)+'</span> (chỉ hiện một lần)</p>':'<p class="note">Học sinh chưa có đồng thuận nên chưa cấp PIN.</p>'}
 async function wd(){const why=prompt('Lý do học sinh rút khỏi nghiên cứu (bắt buộc):');if(!why)return;const purge=confirm('Xóa toàn bộ dữ liệu của học sinh này?\nOK = xóa hẳn, Hủy = giữ dữ liệu nhưng loại khỏi phân tích.');act({a:'withdraw',sid:CURS,reason:why,purge:purge},'Đã ghi nhận rút lui.')}
+
+/* ---------- Đóng góp và tự thẩm định học liệu ---------- */
+async function vHocLieu(){
+ const cls=await loadCls(); const own=cls.filter(c=>!c.legacy);
+ const r=await sapi({a:'content_list'}); if(r.error)return msg(r.error,1);
+ $('view').innerHTML='<div class="card"><h3>Đóng góp học liệu</h3><p>Giáo viên tải tệp văn bản TXT/MD hoặc dán nội dung theo mẫu AEL. Học liệu được kiểm tra cú pháp trước khi lưu bản nháp.</p>'+
+ '<p><label>Lớp phụ trách</label><select id="hc">'+own.map(c=>'<option value="'+esc(c.cid)+'">'+esc(c.name)+' · '+esc(c.grp)+'</option>').join('')+'</select></p>'+
+ '<p><label>Loại học liệu</label><select id="hk"><option value="exercise">Bài tập</option><option value="lesson">Bài học</option></select></p>'+
+ '<p><label>Tên học liệu</label><input id="ht" maxlength="100" placeholder="Tên bài học / bộ bài tập"></p>'+
+ '<p><label>Tải tệp TXT hoặc MD</label><input id="hf" type="file" accept=".txt,.md,text/plain"></p>'+
+ '<p><label>Nội dung học liệu</label><textarea id="htext" rows="10" placeholder="Hoặc dán nội dung theo định dạng mẫu AEL"></textarea></p>'+
+ '<button onclick="submitContent()">Lưu bản nháp</button><small id="hmsg"></small></div>'+
+ '<div class="card"><h3>Học liệu của tôi</h3><div class="scroll"><table><tr><th>Tên</th><th>Lớp</th><th>Loại</th><th>Trạng thái</th><th>Ngày gửi</th><th>Ghi chú</th><th></th></tr>'+
+ r.rows.map(x=>'<tr><td>'+esc(x.title)+'</td><td>'+esc(x.class_id)+'</td><td>'+esc(x.kind)+'</td><td>'+({'draft':'Bản nháp','approved':'Đã tự duyệt','revision_required':'Cần chỉnh sửa'}[x.status]||esc(x.status))+'</td><td>'+esc(x.created_at||'')+'</td><td>'+esc(x.note||'')+'</td><td>'+(x.status==='draft'?'<button onclick="reviewContent(\''+esc(x.submission_id)+'\',\'approve\')">Tự duyệt</button><button class="g" onclick="reviewContent(\''+esc(x.submission_id)+'\',\'reject\')">Yêu cầu sửa</button>':'')+'</td></tr>').join('')+'</table></div></div>';
+ const fi=$('hf');fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;if(f.size>200000) {msg('Tệp tối đa 200 KB.',1);fi.value='';return;} $('htext').value=await f.text();if(!$('ht').value)$('ht').value=f.name.replace(/\.[^.]+$/,'')};
+}
+async function submitContent(){
+ const text=$('htext').value.trim(); if(!text)return msg('Chọn tệp TXT/MD hoặc dán nội dung học liệu.',1);
+ const r=await sapi({a:'content_submit',cid:$('hc').value,kind:$('hk').value,title:$('ht').value,text});
+ if(r.error)return msg(r.error,1);msg('Đã lưu bản nháp '+r.submission_id+'. Giáo viên có thể tự thẩm định.');vHocLieu();
+}
+async function reviewContent(id,action){
+ let note='';if(action==='reject'){note=prompt('Nội dung cần chỉnh sửa:')||'';if(!note.trim())return;}
+ if(!confirm(action==='approve'?'Xác nhận tự thẩm định và duyệt học liệu này?':'Gửi yêu cầu chỉnh sửa?'))return;
+ const r=await sapi({a:'content_review',submission_id:id,action,note});if(r.error)return msg(r.error,1);
+ msg(action==='approve'?'Đã ghi nhận giáo viên tự duyệt.':'Đã ghi nhận yêu cầu chỉnh sửa.');vHocLieu();
+}
+
 /* ---------- Tài khoản và công cụ nghiên cứu ---------- */
 function vTk(){$('view').innerHTML='<div class="card" style="max-width:440px"><h3>Đổi mật khẩu</h3><p><input id="op" type="password" placeholder="Mật khẩu hiện tại"></p><p><input id="np" type="password" placeholder="Mật khẩu mới (từ 8 ký tự)"></p><button onclick="chpw()">Đổi mật khẩu</button></div>'}
 async function chpw(){const r=await sapi({a:'t_passwd',oldpw:$('op').value,newpw:$('np').value});if(r.error)return msg(r.error,1);msg('Đã đổi mật khẩu.')}
