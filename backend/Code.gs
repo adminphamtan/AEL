@@ -1,10 +1,10 @@
 /* =====================================================================
    HỆ THỐNG HỌC TIẾNG ANH THÍCH ỨNG BẰNG AI – MÁY CHỦ (Google Apps Script)
-   Phiên bản ael-2.7.2 (staging: danh sách nghiên cứu + đồng thuận + rút lui + phân tích). Script phải tạo từ Google Sheet (Extensions → Apps Script).
+   Phiên bản ael-2.7.3 (staging: đóng góp và tự thẩm định học liệu). Nền tảng kế thừa 2.7.2. (staging: danh sách nghiên cứu + đồng thuận + rút lui + phân tích). Script phải tạo từ Google Sheet (Extensions → Apps Script).
    Script properties: ADMIN_KEY (bắt buộc cho quản trị), REQUIRE_ROSTER ('0' chỉ để thử; mặc định bật), DIARY_KEY (nếu dùng nhật ký), GEMINI_KEY/MODEL (tùy chọn)
    Mọi việc chấm điểm, xếp Level, chọn bài đều chạy ở máy chủ.
    ===================================================================== */
-const VER = 'ael-2.7.2';
+const VER = 'ael-2.7.3';
 const RESEARCH_ALGO = 'confidence-shadow-1.0';
 const P = PropertiesService.getScriptProperties();
 const DAY = 86400000;
@@ -27,6 +27,7 @@ const CLS = () => sh('Classes', ['cid', 'name', 'tid', 'grp', 'status', 'created
 const IT = () => sh('Items', ['ts', 'id', 'grp', 'item', 'skill', 'level', 'ok', 'mode', 'score', 'ans']);
 const BK = () => sh('Bank', ['id', 'batch', 'level', 'skill', 'type', 'data', 'ts']);
 const BT = () => sh('Batches', ['batch', 'name', 'kind', 'count', 'active', 'ts', 'code']);
+const CSUB = () => sh('ContentSubmissions', ['submission_id','teacher_id','teacher_name','class_id','group_code','kind','title','source_text','status','created_at','reviewed_at','version','note']);
 const LES = () => sh('Lessons', ['id', 'batch', 'level', 'title', 'data', 'ts']);
 const NT = () => sh('Notes', ['ts', 'id', 'type', 'value', 'by']);
 const RC = () => sh('Recs', ['ts', 'id', 'grp', 'level', 'skill', 'score', 'why', 'ver', 'src']);
@@ -982,7 +983,46 @@ function researchGrowthSummary() {
   return {groups:result,warning:'Thống kê mô tả trên các trường hợp có dữ liệu ghép cặp; chưa phải kiểm định thống kê và không tự chứng minh quan hệ nhân quả.'};
 }
 
+
+const contentRows = A => rows(CSUB()).filter(r => A.role === 'admin' || String(r[1]) === A.tid);
+function contentSubmit(d) {
+  const A = tch(d), cid = String(d.cid || '').trim().toUpperCase();
+  if (A.role !== 'teacher') throw 'Chỉ giáo viên mới được gửi học liệu';
+  const cr = ownClass(A, cid);
+  const kind = d.kind === 'lesson' ? 'lesson' : 'exercise';
+  const title = String(d.title || d.name || '').trim().slice(0,100);
+  const source = String(d.text || '').trim();
+  if (!title) throw 'Vui lòng nhập tên học liệu';
+  if (source.length < 20 || source.length > 200000) throw 'Nội dung phải từ 20 đến 200.000 ký tự';
+  const parsed = doParse({text:source,kind,name:title}, false);
+  if (parsed.errors && parsed.errors.length) throw 'Học liệu còn lỗi: ' + parsed.errors[0].msg;
+  const id = 'CS' + Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
+  CSUB().appendRow([id,A.tid,A.name,cid,String(cr[3]||''),kind,title,source,'draft',new Date(),'','1','']);
+  return {ok:1,submission_id:id,status:'draft',preview:parsed};
+}
+function contentReview(d) {
+  const A=tch(d), id=String(d.submission_id||'');
+  const t=CSUB(), rr=rows(t), i=rr.findIndex(r=>String(r[0])===id);
+  if(i<0) throw 'Không tìm thấy đề xuất học liệu';
+  const r=rr[i];
+  if(A.role!=='teacher' || String(r[1])!==A.tid) throw 'Chỉ giáo viên đã gửi mới được thẩm định học liệu này';
+  if(String(r[8])!=='draft') throw 'Học liệu không còn ở trạng thái bản nháp';
+  const action=String(d.action||'');
+  if(!['approve','reject'].includes(action)) throw 'Thao tác không hợp lệ';
+  const note=String(d.note||'').slice(0,1000);
+  if(action==='reject' && !note.trim()) throw 'Vui lòng ghi lý do chỉnh sửa/từ chối';
+  t.getRange(i+2,9).setValue(action==='approve'?'approved':'revision_required'); t.getRange(i+2,11).setValue(new Date()); t.getRange(i+2,13).setValue(note);
+  return {ok:1,status:action==='approve'?'approved':'revision_required'};
+}
+function contentList(d) {
+  const A=tch(d);
+  return {rows:contentRows(A).reverse().map(r=>({submission_id:r[0],teacher_id:r[1],teacher_name:r[2],class_id:r[3],group_code:r[4],kind:r[5],title:r[6],status:r[8],created_at:r[9],reviewed_at:r[10],version:r[11],note:r[12]}))};
+}
+
 const H = {
+  content_submit(d) { return contentSubmit(d); },
+  content_list(d) { return contentList(d); },
+  content_review(d) { return contentReview(d); },
   /* ===== Học sinh ===== */
   login(d) {
     const l = LockService.getScriptLock(); l.waitLock(10000);
