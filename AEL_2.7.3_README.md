@@ -38,3 +38,6 @@ Các trường legacy ở vị trí 7–8 chỉ được giữ để tương th�
 
 
 See docs/CHANGELOG_2.7.3.md and docs/TEACHER_CONTENT_WORKFLOW_2.7.3.md for teacher content workflow and limitations.
+
+
+AEL 2.7.4 staging baseline: see `AEL_2.7.4_README.md` and `docs/CHANGELOG_2.7.4.md`.
