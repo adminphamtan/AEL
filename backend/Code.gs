@@ -4,7 +4,7 @@
    Script properties: ADMIN_KEY (bắt buộc cho quản trị), REQUIRE_ROSTER ('0' chỉ để thử; mặc định bật), DIARY_KEY (nếu dùng nhật ký), GEMINI_KEY/MODEL (tùy chọn)
    Mọi việc chấm điểm, xếp Level, chọn bài đều chạy ở máy chủ.
    ===================================================================== */
-const VER = 'ael-2.7.4';
+const VER = 'ael-2.7.5-staging';
 const RESEARCH_ALGO = 'confidence-shadow-1.0';
 const P = PropertiesService.getScriptProperties();
 const DAY = 86400000;
@@ -23,11 +23,13 @@ function sh(n, h) {
 const EV = () => sh('Events', ['ts', 'id', 'cls', 'grp', 'type', 'item', 'value', 'extra', 'ver']);
 const ST = () => sh('Students', ['id', 'cls', 'grp', 'created', 'pinhash', 'salt', 'consent_legacy', 'consent_legacy_at', 'status', 'tid', 'label', 'parent_consent', 'parent_consent_at', 'parent_form_ref', 'student_assent', 'student_assent_at', 'student_form_ref']);
 const TCH = () => sh('Teachers', ['tid', 'name', 'pwhash', 'salt', 'role', 'status', 'created', 'created_by', 'last_login', 'note', 'session_epoch']);
-const CLS = () => sh('Classes', ['cid', 'name', 'tid', 'grp', 'status', 'created', 'year']);
+const CLS = () => sh('Classes', ['cid', 'name', 'tid', 'grp', 'status', 'created', 'year', 'grade']);
 const IT = () => sh('Items', ['ts', 'id', 'grp', 'item', 'skill', 'level', 'ok', 'mode', 'score', 'ans']);
 const BK = () => sh('Bank', ['id', 'batch', 'level', 'skill', 'type', 'data', 'ts']);
 const BT = () => sh('Batches', ['batch', 'name', 'kind', 'count', 'active', 'ts', 'code']);
 const CSUB = () => sh('ContentSubmissions', ['submission_id','teacher_id','teacher_name','class_id','group_code','kind','title','source_text','status','created_at','reviewed_at','version','note']);
+const CVERS = () => sh('ContentVersions', ['submission_id','version','teacher_id','title','kind','source_text','status','saved_at','note']);
+const CPUB = () => sh('ContentPublications', ['publication_id','submission_id','version','class_id','group_code','title','kind','published_at','published_by','active']);
 const LES = () => sh('Lessons', ['id', 'batch', 'level', 'title', 'data', 'ts']);
 const NT = () => sh('Notes', ['ts', 'id', 'type', 'value', 'by']);
 const RC = () => sh('Recs', ['ts', 'id', 'grp', 'level', 'skill', 'score', 'why', 'ver', 'src']);
@@ -998,7 +1000,8 @@ function contentSubmit(d) {
   if (parsed.errors && parsed.errors.length) throw 'Học liệu còn lỗi: ' + parsed.errors[0].msg;
   const id = 'CS' + Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
   CSUB().appendRow([id,A.tid,A.name,cid,String(cr[3]||''),kind,title,source,'draft',new Date(),'','1','']);
-  return {ok:1,submission_id:id,status:'draft',preview:parsed};
+  CVERS().appendRow([id,1,A.tid,title,kind,source,'draft',new Date(),'']);
+  return {ok:1,submission_id:id,status:'draft',version:1,preview:parsed};
 }
 function contentReview(d) {
   const A=tch(d), id=String(d.submission_id||'');
@@ -1012,6 +1015,7 @@ function contentReview(d) {
   const note=String(d.note||'').slice(0,1000);
   if(action==='reject' && !note.trim()) throw 'Vui lòng ghi lý do chỉnh sửa/từ chối';
   t.getRange(i+2,9).setValue(action==='approve'?'approved':'revision_required'); t.getRange(i+2,11).setValue(new Date()); t.getRange(i+2,13).setValue(note);
+  const vr=rows(CVERS()), vi=vr.findIndex(x=>String(x[0])===id&&Number(x[1])===Number(r[11]||1)); if(vi>=0){CVERS().getRange(vi+2,7).setValue(action==='approve'?'approved':'revision_required');CVERS().getRange(vi+2,9).setValue(note);}
   return {ok:1,status:action==='approve'?'approved':'revision_required'};
 }
 function contentList(d) {
@@ -1019,10 +1023,82 @@ function contentList(d) {
   return {rows:contentRows(A).reverse().map(r=>({submission_id:r[0],teacher_id:r[1],teacher_name:r[2],class_id:r[3],group_code:r[4],kind:r[5],title:r[6],status:r[8],created_at:r[9],reviewed_at:r[10],version:r[11],note:r[12]}))};
 }
 
+function contentPreview(d) { const A=tch(d); if(A.role!=='teacher') throw 'Chỉ giáo viên được dùng trình xem trước'; ownClass(A,d.cid); return doParse({text:d.text,kind:d.kind,name:d.title},false); }
+function contentGet(d) { const A=tch(d), id=String(d.submission_id||''), r=rows(CSUB()).find(x=>String(x[0])===id); if(!r) throw 'Không tìm thấy học liệu'; if(A.role!=='teacher'||String(r[1])!==A.tid) throw 'Không có quyền xem học liệu'; return {submission_id:r[0],class_id:r[3],kind:r[5],title:r[6],text:r[7],status:r[8],version:r[11]}; }
+function contentPublications(d) { const A=tch(d); if(A.role!=='teacher') throw 'Chỉ giáo viên được xem bản phát hành'; const own=rows(CLS()).filter(c=>String(c[2])===A.tid).map(c=>String(c[0])); return {rows:rows(CPUB()).filter(x=>own.includes(String(x[3]))).reverse().map(x=>({publication_id:x[0],submission_id:x[1],version:x[2],class_id:x[3],title:x[5],kind:x[6],active:+x[9]})).filter(x=>x.active)}; }
+function contentUpdate(d) {
+  const A=tch(d), id=String(d.submission_id||''), t=CSUB(), R=rows(t), i=R.findIndex(r=>String(r[0])===id);
+  if(i<0) throw 'Không tìm thấy học liệu'; const r=R[i];
+  if(A.role!=='teacher'||String(r[1])!==A.tid) throw 'Chỉ người tạo học liệu mới được chỉnh sửa';
+  if(!['draft','revision_required'].includes(String(r[8]))) throw 'Chỉ bản nháp hoặc học liệu cần chỉnh sửa mới được cập nhật';
+  const title=String(d.title||'').trim().slice(0,100), source=String(d.text||'').trim(), kind=d.kind==='lesson'?'lesson':'exercise';
+  if(!title) throw 'Vui lòng nhập tên học liệu';
+  const parsed=doParse({text:source,kind,name:title},false); if(parsed.errors&&parsed.errors.length) throw 'Học liệu còn lỗi: '+parsed.errors[0].msg;
+  const ver=Math.max(1,Number(r[11])||1)+1, now=new Date();
+  if(!rows(CVERS()).some(x=>String(x[0])===id&&Number(x[1])===Number(r[11]||1))) CVERS().appendRow([id,Number(r[11]||1),A.tid,r[6],r[5],r[7],r[8],r[9],'Snapshot imported from legacy submission']);
+  t.getRange(i+2,6,1,4).setValues([[kind,title,source,'draft']]); t.getRange(i+2,11,1,3).setValues([['',ver,'']]);
+  CVERS().appendRow([id,ver,A.tid,title,kind,source,'draft',now,'']);
+  return {ok:1,version:ver,status:'draft',preview:parsed};
+}
+function contentHistory(d) {
+  const A=tch(d), id=String(d.submission_id||''), R=rows(CSUB()), r=R.find(x=>String(x[0])===id);
+  if(!r) throw 'Không tìm thấy học liệu'; if(A.role!=='teacher'||String(r[1])!==A.tid) throw 'Không có quyền xem lịch sử học liệu';
+  return {rows:rows(CVERS()).filter(x=>String(x[0])===id).reverse().map(x=>({version:x[1],title:x[3],kind:x[4],status:x[6],saved_at:x[7],note:x[8]}))};
+}
+function contentRestore(d) {
+  const A=tch(d), id=String(d.submission_id||''), target=Number(d.version), t=CSUB(), R=rows(t), i=R.findIndex(x=>String(x[0])===id);
+  if(i<0) throw 'Không tìm thấy học liệu'; const r=R[i]; if(A.role!=='teacher'||String(r[1])!==A.tid) throw 'Không có quyền khôi phục học liệu';
+  if(!['draft','revision_required'].includes(String(r[8]))) throw 'Chỉ khôi phục khi học liệu chưa được duyệt/phát hành; hãy tạo yêu cầu chỉnh sửa trước.';
+  const old=rows(CVERS()).find(x=>String(x[0])===id&&Number(x[1])===target); if(!old) throw 'Không tìm thấy phiên bản cần khôi phục';
+  const ver=Math.max(1,Number(r[11])||1)+1, now=new Date(); t.getRange(i+2,6,1,4).setValues([[old[4],old[3],old[5],'draft']]); t.getRange(i+2,11,1,3).setValues([['',ver,'']]);
+  CVERS().appendRow([id,ver,A.tid,old[3],old[4],old[5],'draft',now,'Khôi phục từ phiên bản '+target]); return {ok:1,version:ver,restored_from:target};
+}
+function contentPublish(d) {
+  const A=tch(d), id=String(d.submission_id||''), R=rows(CSUB()), i=R.findIndex(x=>String(x[0])===id);
+  if(i<0) throw 'Không tìm thấy học liệu'; const r=R[i];
+  if(A.role!=='teacher'||String(r[1])!==A.tid) throw 'Chỉ giáo viên tạo học liệu mới được phát hành';
+  if(String(r[8])!=='approved') throw 'Chỉ học liệu đã được giáo viên tự duyệt mới được phát hành';
+  const c=ownClass(A,r[3]); if(String(c[3])!==String(r[4])) throw 'Nhóm lớp đã thay đổi; cần rà soát học liệu trước khi phát hành';
+  if(String(c[3])==='DC') throw 'Không phát hành học liệu can thiệp vào lớp ĐC; cần giữ nguyên chương trình đối chứng đã phê duyệt.';
+  if(d.protocol_confirmed!==true) throw 'Cần xác nhận học liệu phù hợp đề cương nghiên cứu đã được phê duyệt';
+  const active=rows(CPUB()).filter(x=>String(x[1])===id&&+x[9]===1);
+  if(active.some(x=>String(x[2])===String(r[11])&&String(x[3])===String(r[3]))) throw 'Phiên bản này đã được phát hành cho lớp';
+  const pid='PUB'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
+  CPUB().appendRow([pid,id,Number(r[11])||1,String(r[3]),String(r[4]),String(r[6]),String(r[5]),new Date(),A.tid,1]);
+  return {ok:1,publication_id:pid,class_id:r[3],version:r[11]};
+}
+function contentRevoke(d) {
+  const A=tch(d), id=String(d.publication_id||''), t=CPUB(), R=rows(t), i=R.findIndex(x=>String(x[0])===id);
+  if(i<0) throw 'Không tìm thấy bản phát hành'; const sub=rows(CSUB()).find(x=>String(x[0])===String(R[i][1]));
+  if(A.role!=='teacher'||!sub||String(sub[1])!==A.tid) throw 'Không có quyền thu hồi học liệu';
+  t.getRange(i+2,10).setValue(0); return {ok:1,revoked:true};
+}
+function studentContentCatalog(d) {
+  const S=stu(d), P=rows(CPUB()).filter(x=>+x[9]===1&&String(x[3])===String(S.cls)&&String(x[4])===String(S.grp));
+  return {rows:P.map(x=>({publication_id:x[0],title:x[5],kind:x[6],version:x[2],published_at:x[7]})).reverse()};
+}
+function studentContentOpen(d) {
+  const S=stu(d), pid=String(d.publication_id||''), pub=rows(CPUB()).find(x=>String(x[0])===pid&&+x[9]===1&&String(x[3])===String(S.cls)&&String(x[4])===String(S.grp));
+  if(!pub) throw 'Học liệu không được phát hành cho lớp/nhóm của bạn';
+  const v=rows(CVERS()).find(x=>String(x[0])===String(pub[1])&&Number(x[1])===Number(pub[2]));
+  if(!v) throw 'Không tìm thấy phiên bản học liệu';
+  return {title:v[3],kind:v[4],text:v[5],version:v[1]};
+}
+
 const H = {
   content_submit(d) { return contentSubmit(d); },
   content_list(d) { return contentList(d); },
   content_review(d) { return contentReview(d); },
+  content_update(d) { return contentUpdate(d); },
+  content_get(d) { return contentGet(d); },
+  content_preview(d) { return contentPreview(d); },
+  content_publications(d) { return contentPublications(d); },
+  content_history(d) { return contentHistory(d); },
+  content_restore(d) { return contentRestore(d); },
+  content_publish(d) { return contentPublish(d); },
+  content_revoke(d) { return contentRevoke(d); },
+  content_catalog(d) { return studentContentCatalog(d); },
+  content_open(d) { return studentContentOpen(d); },
   /* ===== Học sinh ===== */
   login(d) {
     const l = LockService.getScriptLock(); l.waitLock(10000);
@@ -1700,15 +1776,16 @@ Object.assign(H, {
       let owner = A.tid; if (A.role === 'admin') { owner = String(d.tid || '').trim().toUpperCase(); if (!rows(TCH()).some(r => String(r[0]) == owner && String(r[5]) == 'active')) throw 'Hãy chọn giáo viên phụ trách (đang hoạt động)'; }
       let cid; do { cid = 'L' + rndStr(4, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'); } while (classRow(cid) || rows(ST()).some(r => String(r[1]).toUpperCase() == cid));
       let g = pickGroup(); if (A.role === 'admin' && GROUPS.indexOf(String(d.grp || '')) >= 0) g = d.grp;
-      CLS().appendRow([cid, name, owner, g, 'open', new Date(), String(d.year || '2026-2027').slice(0, 9)]);
+      const grade = ['10','11','12'].includes(String(d.grade||'')) ? String(d.grade) : '';
+      CLS().appendRow([cid, name, owner, g, 'open', new Date(), String(d.year || '2026-2027').slice(0, 9), grade]);
       return { cid, name, grp: g, tid: owner };
     } finally { l.releaseLock(); }
   },
   class_list(d) {
     const A = tch(d), S = rows(ST()), now = Date.now(), ev = {}; rows(EV()).forEach(r => { if (r[4] == 'login' || r[4] == 'session') { const id = String(r[1]), t = T(r[0]); if (!ev[id] || t > ev[id]) ev[id] = t; } });
-    const mk = (cid, name, tid, grp, status, legacy) => { const a = S.filter(r => String(r[1]).toUpperCase() == String(cid).toUpperCase()); return { cid, name, tid, grp, status, legacy: !!legacy, n: a.length, consented: a.filter(consentOK).length, pin: a.filter(r => r[4]).length, active7: a.filter(r => ev[String(r[0])] && now - ev[String(r[0])] < 7 * DAY).length }; };
-    const C = rows(CLS()), out = C.filter(r => A.role === 'admin' ? (!d.tid || String(r[2]) == String(d.tid)) : String(r[2]) == A.tid).map(r => mk(String(r[0]), String(r[1]), String(r[2]), String(r[3]), String(r[4]))), have = {}; C.forEach(r => { have[String(r[0]).toUpperCase()] = 1; });
-    if (A.role === 'admin' && !d.tid) { const seen = {}; S.forEach(r => { const k = String(r[1]).toUpperCase(); if (!k || have[k] || seen[k]) return; seen[k] = 1; out.push(mk(k, k, '', String(r[2]), 'open', true)); }); }
+    const mk = (cid, name, tid, grp, status, legacy, grade) => { const a = S.filter(r => String(r[1]).toUpperCase() == String(cid).toUpperCase()); return { cid, name, tid, grp, status, grade: String(grade||''), legacy: !!legacy, n: a.length, consented: a.filter(consentOK).length, pin: a.filter(r => r[4]).length, active7: a.filter(r => ev[String(r[0])] && now - ev[String(r[0])] < 7 * DAY).length }; };
+    const C = rows(CLS()), out = C.filter(r => A.role === 'admin' ? (!d.tid || String(r[2]) == String(d.tid)) : String(r[2]) == A.tid).map(r => mk(String(r[0]), String(r[1]), String(r[2]), String(r[3]), String(r[4]), false, String(r[7]||''))), have = {}; C.forEach(r => { have[String(r[0]).toUpperCase()] = 1; });
+    if (A.role === 'admin' && !d.tid) { const seen = {}; S.forEach(r => { const k = String(r[1]).toUpperCase(); if (!k || have[k] || seen[k]) return; seen[k] = 1; out.push(mk(k, k, '', String(r[2]), 'open', true, '')); }); }
     return { rows: out };
   },
   class_assign(d) { // quản trị: gán lớp cũ (chưa có chủ) hoặc chuyển lớp sang giáo viên khác
@@ -1716,7 +1793,7 @@ Object.assign(H, {
     if (!rows(TCH()).some(r => String(r[0]) == tid && String(r[5]) == 'active')) throw 'Giáo viên không tồn tại hoặc đã bị khóa';
     const S = ST(), R = rows(S), mine = R.map((r, i) => [r, i]).filter(x => String(x[0][1]).toUpperCase() == cid); if (!mine.length && !classRow(cid)) throw 'Không tìm thấy lớp này';
     const c = CLS(), CR = rows(c), i = CR.findIndex(r => String(r[0]).toUpperCase() == cid);
-    if (i < 0) { const gs = mine.map(x => x[0][2]); c.appendRow([cid, cid, tid, gs[0] || pickGroup(), 'open', new Date(), '2026-2027']); } else c.getRange(i + 2, 3, 1, 1).setValues([[tid]]);
+    if (i < 0) { const gs = mine.map(x => x[0][2]); c.appendRow([cid, cid, tid, gs[0] || pickGroup(), 'open', new Date(), '2026-2027', '']); } else c.getRange(i + 2, 3, 1, 1).setValues([[tid]]);
     mine.forEach(x => S.getRange(x[1] + 2, 10, 1, 1).setValues([[tid]])); return { ok: 1, students: mine.length };
   },
   class_setgroup(d) { // quản trị: đổi nhóm của lớp (chỉ khi lớp chưa có hoạt động học để bảo toàn thiết kế)
