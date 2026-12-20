@@ -4,7 +4,7 @@
    Script properties: ADMIN_KEY (bắt buộc cho quản trị), REQUIRE_ROSTER ('0' chỉ để thử; mặc định bật), DIARY_KEY (nếu dùng nhật ký), GEMINI_KEY/MODEL (tùy chọn)
    Mọi việc chấm điểm, xếp Level, chọn bài đều chạy ở máy chủ.
    ===================================================================== */
-const VER = 'ael-2.7.5-staging';
+const VER = 'ael-2.8.0-staging';
 const RESEARCH_ALGO = 'confidence-shadow-1.0';
 const P = PropertiesService.getScriptProperties();
 const DAY = 86400000;
@@ -1294,11 +1294,11 @@ const H = {
   },
   pin(d) { const A = tch(d); const id = String(d.sid || '').trim().toUpperCase(), r = ownRow(A, id); if (r[2] != 'TN1') throw 'Chỉ ghim kỹ năng cho nhóm TN1';
     const k = String(d.skill || ''); if (k && !SKR[k]) throw 'Kỹ năng không hợp lệ'; NT().appendRow([new Date(), id, 'pin', k, A.tid]); return { ok: 1 }; },
-  note(d) { const A = tch(d); const id = String(d.sid || '').trim().toUpperCase(); ownRow(A, id); const t = clean(d.text || ''); if (!t) throw 'Ghi chú trống'; NT().appendRow([new Date(), id, 'note', t, A.tid]); return { ok: 1 }; },
-  writings(d) { const A = tch(d), SC = scopeIds(A); const S = WR(), all = rows(S), scoreRows = rows(WRT());
+  note(d) { const A = tch(d); const id = String(d.sid || '').trim().toUpperCase(), nr = ownRow(A, id); const t = clean(d.text || ''); if (!t) throw 'Ghi chú trống'; if (d.visible && nr[2] == 'DC') throw 'Nhóm ĐC không nhận phản hồi qua hệ thống để giữ thiết kế đối chứng. Hãy dùng ghi chú nội bộ.'; NT().appendRow([new Date(), id, d.visible ? 'feedback' : 'note', t.slice(0, 500), A.tid]); return { ok: 1, visible: !!d.visible }; },
+  writings(d) { const A = tch(d), SC = scopeIds(A), only = String(d.sid || '').trim().toUpperCase(); const S = WR(), all = rows(S), scoreRows = rows(WRT());
     // Gán ID ổn định cho bài cũ chưa có ID để vẫn có thể chấm chính xác.
     all.forEach((r, i) => { if (!r[8]) { r[8] = Utilities.getUuid(); S.getRange(i + 2, 9).setValue(r[8]); } });
-    return { rows: all.filter(r => SC[String(r[1])]).slice(-40).reverse().map(r => { const marks = scoreRows.filter(z => String(z[10] || '') == String(r[8])); const legacy = scoreRows.filter(z => String(z[2] || '').toUpperCase() == String(r[1]).toUpperCase() && !z[10]).length; return [r[8], r[1], r[2], r[3], r[4], r[5], r[7], marks.length ? 'Đã có ' + marks.length + ' phiếu chấm' : (legacy ? 'Chưa chấm bài này · ' + legacy + ' điểm cũ chưa gắn bài' : 'Chưa chấm')]; }) }; },
+    return { rows: all.filter(r => SC[String(r[1])] && (!only || String(r[1]).toUpperCase() == only)).slice(-40).reverse().map(r => { const marks = scoreRows.filter(z => String(z[10] || '') == String(r[8])); const legacy = scoreRows.filter(z => String(z[2] || '').toUpperCase() == String(r[1]).toUpperCase() && !z[10]).length; return [r[8], r[1], r[2], r[3], r[4], r[5], r[7], marks.length ? 'Đã có ' + marks.length + ' phiếu chấm' : (legacy ? 'Chưa chấm bài này · ' + legacy + ' điểm cũ chưa gắn bài' : 'Chưa chấm')]; }) }; },
   wrate(d) { // Phiếu chấm gắn với ID bài viết cụ thể; giáo viên quyết định điểm chính thức
     const A = tch(d); ownRow(A, d.sid); const id = String(d.sid || '').trim().toUpperCase(), essayId = String(d.essayId || '').trim(), rater = A.role === 'teacher' ? A.tid : String(d.rater || '').trim().slice(0, 20); if (!rater) throw 'Thiếu mã người chấm'; if (!essayId) throw 'Hãy chọn bài viết cần chấm';
     const essay = rows(WR()).find(r => String(r[8] || '') == essayId); if (!essay) throw 'Không tìm thấy bài viết này. Hãy tải lại danh sách.'; if (String(essay[1]).toUpperCase() != id) throw 'Mã học sinh không khớp với bài viết đã chọn';
@@ -1330,6 +1330,22 @@ const H = {
     const s = stu(d), g = d.g || {}, ctx = ['write', 'dict', 'coach', 'quiz', 'learn', 'lesson'].indexOf(d.ctx) >= 0 ? d.ctx : 'other', ev = EV(); let n = 0;
     Object.keys(GUARD_KINDS).forEach(k => { const v = Math.max(0, Math.min(20, Math.round(+g[k] || 0))); if (v) { ev.appendRow(evRow(s, 'guard', ctx, v, k)); n += v; } });
     return { ok: 1, n };
+  },
+  staff_overview(d) { // trang tổng quan của giáo viên (hoặc quản trị): lớp, học sinh cần chú ý, việc tồn đọng
+    const A = tch(d), SC = scopeIds(A), C = H.class_list(d).rows.filter(c => !c.legacy), o = { classes: [], attention: [], pending: {}, recent: [] };
+    C.forEach(c => { const b = classBoard(String(c.cid).toUpperCase(), 7), m = b.summary;
+      o.classes.push({ cid: c.cid, name: c.name, grp: c.grp, grade: c.grade, n: m.n, loggedIn: m.loggedIn, activeN: m.activeN, red: m.red, yellow: m.yellow, preDone: m.preDone, postDone: m.postDone });
+      b.rows.forEach(x => { if (x.withdrawn) return; const idle = x.consent && x.pin && (x.lastDays == null || x.lastDays >= 7);
+        if (x.riskLevel != 'green' || idle) o.attention.push({ id: x.id, label: x.label, cid: c.cid, level: x.riskLevel, risk: x.risk, lastDays: x.lastDays, idle: !!idle }); }); });
+    o.attention.sort((a, b) => (b.level == 'red') - (a.level == 'red') || b.risk - a.risk); o.attention = o.attention.slice(0, 12);
+    const wr = rows(WR()), sc = rows(WRT()); o.pending.writings = wr.filter(r => SC[String(r[1])] && r[8] && !sc.some(z => String(z[10] || '') == String(r[8]))).length;
+    o.pending.drafts = A.role === 'teacher' ? rows(CSUB()).filter(r => String(r[1]) === A.tid && ['draft', 'revision_required'].indexOf(String(r[8])) >= 0).length : 0;
+    const own = C.map(c => String(c.cid)); o.pending.published = rows(CPUB()).filter(x => own.indexOf(String(x[3])) >= 0 && +x[9]).length;
+    o.recent = rows(NT()).filter(x => SC[String(x[1])] && ['note', 'feedback', 'pin', 'level'].indexOf(String(x[2])) >= 0).slice(-8).reverse().map(x => [dstr(T(x[0])), x[1], x[2], String(x[3]).slice(0, 80)]);
+    return o;
+  },
+  my_feedback(d) { // nhận xét giáo viên chọn "hiển thị cho học sinh" (không kèm mã giáo viên)
+    const s = stu(d); return { rows: rows(NT()).filter(r => String(r[1]).toUpperCase() == String(s.id).toUpperCase() && r[2] == 'feedback').slice(-5).reverse().map(r => ({ date: dstr(T(r[0])), text: String(r[3]) })) };
   },
   tutor(d) { const s = stu(d), a = signals(7, true, s.id)[0]; return { msgs: a ? tutorMsgs(a) : [] }; },
   aiteacher(d) {
