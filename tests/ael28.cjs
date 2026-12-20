@@ -1,0 +1,35 @@
+// AEL 2.8.0: trang giáo viên – tổng quan, nhận xét gửi học sinh, chấm bài, phân quyền theo lớp
+const mk=require('./gas-mock.cjs'),assert=require('assert');
+const S=mk(process.argv[2]),{call,state,sheets}=S;let ok=0;
+const T=(n,f)=>{try{f();ok++;console.log('✓',n)}catch(e){console.log('✗',n,'\n   ',e.message);process.exitCode=1}};
+state.props.REQUIRE_ROSTER='1';state.props.ADMIN_KEY='adm-secret';delete state.props.TEACHER_KEY;
+const err=(r,re)=>{assert(r&&r.error,'cần có lỗi nhưng nhận '+JSON.stringify(r).slice(0,120));if(re)assert(re.test(r.error),r.error)};
+const ev=(id,cls,grp,ty,item,val,extra)=>sheets.Events.appendRow([new Date(),id,cls,grp,ty,item,val,extra||'','v']);
+const AT=call({a:'tlogin',tid:'ADMIN',pw:'adm-secret'}).tt;
+const mkT=n=>{const c=call({a:'t_create',tt:AT,name:n});return Object.assign({pw:c.pw},call({a:'tlogin',tid:c.tid,pw:c.pw}))};
+const t1=mkT('A'),t2=mkT('B'),t3=mkT('C');
+const classes=[call({a:'class_create',tt:t1.tt,name:'10 Anh 1',grade:'10'}),call({a:'class_create',tt:t2.tt,name:'11 Anh 2',grade:'11'}),call({a:'class_create',tt:t3.tt,name:'12 Anh 3',grade:'12'})];
+const byGrp=g=>({t:[t1,t2,t3][classes.findIndex(c=>c.grp==g)],c:classes.find(c=>c.grp==g)});
+const A=byGrp('TN1'),B=byGrp('TN2'),D=byGrp('DC');
+const mkStu=(x)=>{const ids=call({a:'stu_gen',tt:x.t.tt,cid:x.c.cid,n:2}).rows.map(r=>r.id);call({a:'consent',tt:x.t.tt,kind:'parent',ids:ids.join(' '),value:'Y',form:'PH'});call({a:'consent',tt:x.t.tt,kind:'student',ids:ids.join(' '),value:'Y',form:'HS'});
+ const pins=Object.fromEntries(call({a:'issuepin',tt:x.t.tt,cid:x.c.cid}).rows.map(r=>[r.id,r.pin]));return ids.map(id=>({id,pin:pins[id],tok:call({a:'login',id,pin:pins[id]}).t}))};
+const sa=mkStu(A),sb=mkStu(B),sd=mkStu(D);
+const IDLE=call({a:'stu_gen',tt:A.t.tt,cid:A.c.cid,n:1}).rows[0].id;call({a:'consent',tt:A.t.tt,kind:'parent',ids:IDLE,value:'Y',form:'PH'});call({a:'consent',tt:A.t.tt,kind:'student',ids:IDLE,value:'Y',form:'HS'});call({a:'issuepin',tt:A.t.tt,ids:IDLE});
+ev(sa[0].id,A.c.cid,'TN1','session',2,80,200);ev(sa[0].id,A.c.cid,'TN1','place','',1,'80');
+call({a:'writings',tt:AT});sheets.Writing.appendRow([new Date(),sa[0].id,'TN1',1,'My day','I get up at six. I eat bread.',8,'Tốt',  'ESSAY-1']);
+sheets.Writing.appendRow([new Date(),sb[0].id,'TN2',1,'My day','I go school.',4,'', 'ESSAY-2']);
+
+T('staff_overview: giáo viên chỉ thấy lớp của mình, đếm bài viết chưa chấm',()=>{const o=call({a:'staff_overview',tt:A.t.tt});assert.equal(o.classes.length,1);assert.equal(o.classes[0].cid,A.c.cid);assert.equal(o.classes[0].grade,[ '10','11','12'][classes.findIndex(c=>c.cid==A.c.cid)]);assert.equal(o.pending.writings,1);assert(o.attention.some(x=>x.id==IDLE&&x.idle),'học sinh chưa vào học phải được nhắc');assert(!o.attention.some(x=>x.cid!=A.c.cid))});
+T('staff_overview: quản trị thấy mọi lớp',()=>{assert.equal(call({a:'staff_overview',tt:AT}).classes.length,3)});
+T('nhận xét nội bộ không hiện cho học sinh',()=>{assert(call({a:'note',tt:A.t.tt,sid:sa[0].id,text:'Cần luyện nghe thêm'}).ok);assert.equal(call({a:'my_feedback',id:sa[0].id,t:sa[0].tok}).rows.length,0)});
+T('nhận xét "hiển thị cho học sinh" xuất hiện ở trang của em, không lộ mã giáo viên',()=>{assert(call({a:'note',tt:A.t.tt,sid:sa[0].id,text:'Em tiến bộ phần nghe, hãy luyện thêm viết.',visible:true}).visible);const r=call({a:'my_feedback',id:sa[0].id,t:sa[0].tok});assert.equal(r.rows.length,1);assert(/tiến bộ/.test(r.rows[0].text));assert(!JSON.stringify(r).includes(A.t.tid||'GV00'));});
+T('học sinh khác không đọc được nhận xét của bạn',()=>{assert.equal(call({a:'my_feedback',id:sa[1].id,t:sa[1].tok}).rows.length,0)});
+T('nhóm ĐC không nhận phản hồi hiển thị (bảo toàn đối chứng) nhưng vẫn ghi chú nội bộ',()=>{err(call({a:'note',tt:D.t.tt,sid:sd[0].id,text:'xin chào',visible:true}),/ĐC/);assert(call({a:'note',tt:D.t.tt,sid:sd[0].id,text:'ghi nội bộ'}).ok)});
+T('giáo viên khác không ghi nhận xét, ghim hay chấm học sinh của lớp mình',()=>{err(call({a:'note',tt:B.t.tt,sid:sa[0].id,text:'x',visible:true}),/không thuộc/);err(call({a:'pin',tt:B.t.tt,sid:sa[0].id,skill:'w'}),/không thuộc/);err(call({a:'wrate',tt:B.t.tt,sid:sa[0].id,essayId:'ESSAY-1',task:3,vocab:3,gram:3,coh:3}),/không thuộc/);err(call({a:'speak',tt:B.t.tt,sid:sa[0].id,round:'pre',pron:3,flu:3,vocab:3,task:3}),/không thuộc/)});
+T('ghim kỹ năng: chỉ nhóm TN1, hiện ở hồ sơ và đổi đề xuất',()=>{assert(call({a:'pin',tt:A.t.tt,sid:sa[0].id,skill:'w'}).ok);assert.equal(call({a:'student',tt:A.t.tt,sid:sa[0].id}).pin,'w');err(call({a:'pin',tt:B.t.tt,sid:sb[0].id,skill:'w'}),/TN1/)});
+T('writings theo học sinh: chỉ bài của em đó',()=>{const r=call({a:'writings',tt:A.t.tt,sid:sa[0].id});assert.equal(r.rows.length,1);assert.equal(r.rows[0][1],sa[0].id);assert.equal(call({a:'writings',tt:A.t.tt,sid:sb[0].id}).rows.length,0)});
+T('chấm bài viết theo rubric: ghi mã giáo viên, tổng /100, cập nhật số bài chưa chấm',()=>{const r=call({a:'wrate',tt:A.t.tt,sid:sa[0].id,essayId:'ESSAY-1',round:'pre',task:4,vocab:3,gram:4,coh:3,note:'Khá'});assert.equal(r.total,70);assert(sheets.WritingScores.d.some(x=>x[1]==A.t.tid||x[2]==sa[0].id));assert.equal(call({a:'staff_overview',tt:A.t.tt}).pending.writings,0);assert.equal(call({a:'writings',tt:A.t.tt,sid:sa[0].id}).rows[0][7],'Đã có 1 phiếu chấm')});
+T('chấm nói theo rubric: điểm 0–5 mỗi tiêu chí, đợt đo hợp lệ',()=>{assert.equal(call({a:'speak',tt:A.t.tt,sid:sa[0].id,round:'post',pron:4,flu:4,vocab:3,task:4}).total,75);err(call({a:'speak',tt:A.t.tt,sid:sa[0].id,round:'post',pron:9,flu:4,vocab:3,task:4}),/0 đến 5/);err(call({a:'speak',tt:A.t.tt,sid:sa[0].id,round:'zzz',pron:4,flu:4,vocab:3,task:4}),/Đợt/)});
+T('student_timeline hiện nhận xét đã lưu với loại ghi chú để giao diện phân biệt',()=>{const t=call({a:'student_timeline',tt:A.t.tt,sid:sa[0].id});assert(t.notes.some(n=>n[1]=='feedback'));assert(t.notes.some(n=>n[1]=='note'))});
+T('content_preview: giáo viên xem trước bài tập từ mẫu và chặn lớp không phải của mình',()=>{const fs=require('fs');const txt=fs.readFileSync(__dirname+'/data/mau-bai-tap.txt','utf8');const r=call({a:'content_preview',tt:A.t.tt,cid:A.c.cid,kind:'exercise',title:'Daily routines',text:txt});assert.equal(r.errors.length,0);assert.equal(r.count,10);assert(r.counts.cloze>=1);err(call({a:'content_preview',tt:B.t.tt,cid:A.c.cid,kind:'exercise',title:'x',text:txt}),/không thuộc/)});
+console.log(ok+' đạt (AEL 2.8.0 trang giáo viên)');

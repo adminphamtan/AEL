@@ -1,0 +1,42 @@
+MẪU BÀI HỌC (Level 1)
+BÀI HỌC: Daily routines (Thói quen hằng ngày)
+LEVEL: 1
+MÃ BÀI: B1-DR
+MỤC TIÊU:
+- Nói được giờ thức dậy, ăn sáng, đi học.
+- Dùng thì hiện tại đơn với trạng từ tần suất.
+// Mỗi mục bắt đầu bằng một dòng tiêu đề trong ngoặc vuông: [TỪ VỰNG], [HỘI THOẠI], [NỘI DUNG], [NGỮ PHÁP], [LƯU Ý], [LUYỆN NÓI].
+// Mục nào không cần thì bỏ đi. Từ vựng viết "từ = nghĩa | ví dụ". Hội thoại viết "Tên: câu nói".
+[TỪ VỰNG]
+get up = thức dậy | I get up at six.
+have breakfast = ăn sáng | We have breakfast together.
+go to school = đi học | She goes to school by bike.
+do homework = làm bài tập | He does his homework at night.
+usually = thường xuyên | I usually walk to school.
+always = luôn luôn | She always smiles.
+[HỘI THOẠI]
+Lan: What time do you get up, Nam?
+Nam: I usually get up at six o'clock.
+Lan: Do you have breakfast at home?
+Nam: Yes, I do. I have bread and milk.
+Lan: How do you go to school?
+Nam: I go to school by bike.
+[NỘI DUNG]
+## Hôm nay chúng ta học gì?
+Chúng ta học cách nói về các hoạt động hằng ngày bằng thì hiện tại đơn.
+## Mẫu câu hỏi giờ
+What time do you get up?
+What time does she go to school?
+[NGỮ PHÁP]
+## Thì hiện tại đơn
+- Với I, you, we, they: dùng động từ nguyên mẫu (I get up).
+- Với he, she, it: thêm -s hoặc -es (She gets up, He goes).
+## Trạng từ tần suất
+always (luôn luôn) > usually (thường) > sometimes (thỉnh thoảng) > never (không bao giờ). Chúng đứng trước động từ thường.
+[LƯU Ý]
+Đừng quên thêm -s/-es cho he, she, it.
+Câu hỏi dùng do/does, động từ sau đó trở về nguyên mẫu.
+[LUYỆN NÓI]
+I usually get up at six o'clock.
+She always does her homework after dinner.
+What time do you go to bed?

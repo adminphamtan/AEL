@@ -8,7 +8,7 @@ function makeServer(codePath){
     deleteRows(a,n){this.d.splice(a-1,n)}
     getRange(r,c,nr=1,nc=1){const s=this;return{
       getValues(){const o=[];for(let i=0;i<nr;i++){const row=[];for(let j=0;j<nc;j++){const v=(s.d[r-1+i]||[])[c-1+j];row.push(v===undefined?'':v)}o.push(row)}return o},
-      setNumberFormat(){return this},setValues(v){for(let i=0;i<nr;i++){s.d[r-1+i]=s.d[r-1+i]||[];for(let j=0;j<nc;j++)s.d[r-1+i][c-1+j]=v[i][j]}}}}
+      setNumberFormat(){return this},setValue(v){s.d[r-1]=s.d[r-1]||[];s.d[r-1][c-1]=v;return this},setValues(v){for(let i=0;i<nr;i++){s.d[r-1+i]=s.d[r-1+i]||[];for(let j=0;j<nc;j++)s.d[r-1+i][c-1+j]=v[i][j]}return this}}}
     getDataRange(){const s=this;return{getValues:()=>s.d.map(r=>{const o=r.slice();while(o.length<s.getLastColumn())o.push('');return o})}}}
   const state={off:0,gemini:null,props:{TEACHER_KEY:'tk',GEMINI_KEY:'k',MODEL:'m',MIN_SECS_PER_ITEM:'0',REQUIRE_ROSTER:'0'}};
   const RD=Date;

@@ -1,0 +1,66 @@
+MẪU BÀI TẬP (Level 1)
+// ===== BÀI TẬP MẪU. Dòng bắt đầu bằng // là ghi chú, hệ thống bỏ qua. =====
+// Mỗi câu bắt đầu bằng một dòng "#số [LOẠI]". Giữ nguyên các nhãn "Câu hỏi:", "Đáp án:"... và gõ mỗi nhãn ở đầu dòng.
+// Các lựa chọn trắc nghiệm phải gõ chữ "A." "B." "C." "D." bằng tay (không dùng tự đánh số của Word).
+BÀI TẬP: Daily routines (Thói quen hằng ngày)
+LEVEL: 1
+MÃ BÀI: B1-DR
+#1 [TRẮC NGHIỆM]
+Kỹ năng: ngữ pháp
+Câu hỏi: She ___ to school by bike every day.
+A. go
+B. goes
+C. going
+D. gone
+Đáp án: B
+Giải thích: Chủ ngữ "She" là ngôi thứ ba số ít nên động từ thêm -es.
+#2 [TRẮC NGHIỆM]
+Kỹ năng: từ vựng
+Câu hỏi: Which word means "thức dậy"?
+A. get up
+B. go to bed
+C. sit down
+D. come back
+Đáp án: A
+Giải thích: "get up" là thức dậy; "go to bed" là đi ngủ.
+#3 [ĐIỀN KHUYẾT]
+// Chỗ trống viết dạng [[đáp án]]. Có nhiều đáp án đúng thì ngăn bằng dấu | như [[likes|loves]].
+Đoạn văn: My name is Lan. I [[get]] up at six o'clock every morning. Then I [[brush]] my teeth and [[have]] breakfast. My brother [[goes|walks]] to school with me.
+Từ gây nhiễu: gets, sleep, watch
+Giải thích: Chủ ngữ I/My name ... dùng động từ nguyên mẫu; "My brother" dùng goes.
+#4 [SẮP XẾP]
+// Học sinh kéo các từ vào khung để thành câu đúng. Có thể thêm cách sắp xếp khác ở "Đáp án khác:".
+Câu: I usually have breakfast at seven
+Dịch: Tôi thường ăn sáng lúc bảy giờ.
+Đáp án khác: I have breakfast at seven usually
+Giải thích: Trạng từ tần suất "usually" đứng trước động từ thường.
+#5 [SẮP XẾP]
+Câu: What time do you get up
+Dịch: Bạn thức dậy lúc mấy giờ?
+Giải thích: What time + do + chủ ngữ + động từ nguyên mẫu.
+#6 [GHÉP CẶP]
+// Mỗi dòng: vế trái = vế phải. Vế phải của các cặp không được trùng nhau.
+Cặp ghép:
+get up = thức dậy
+have breakfast = ăn sáng
+go to school = đi học
+do homework = làm bài tập
+Giải thích: Cụm động từ chỉ hoạt động hằng ngày.
+#7 [NGHE TRẮC NGHIỆM]
+Nội dung nghe: I get up at six thirty and I walk to school with my friends.
+Câu hỏi: How does the speaker go to school?
+A. By bus
+B. By bike
+C. On foot
+D. By car
+Đáp án: C
+Giải thích: "walk to school" nghĩa là đi bộ đến trường.
+#8 [NGHE CHÉP]
+// Học sinh nghe và gõ lại đúng câu. Tối đa 25 từ.
+Nội dung nghe: She always does her homework after dinner.
+Giải thích: Chú ý "does" và trạng từ "always".
+#9 [NÓI]
+// Học sinh bấm micro và đọc to câu mẫu (cần Chrome hoặc Edge). Tối đa 25 từ.
+Câu mẫu: I usually get up at six o'clock.
+#10 [NÓI]
+Câu mẫu: What time do you go to bed?

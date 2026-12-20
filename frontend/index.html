@@ -3,7 +3,9 @@
 <div class="card"><h2>Lộ trình học</h2><p class="note">Nhóm của bạn: <b id="g"></b>. AI chỉ là công cụ hỗ trợ, có thể sai. Hệ thống ghi lại việc học và các cuộc hội thoại với AI.</p><div id="c">Đang tải...</div></div>
 <div class="card" id="growth-card" hidden><h3>📈 Individual Learning Growth Report – Báo cáo tiến bộ cá nhân</h3><p class="cf">Chỉ hiển thị điểm đánh giá chính thức theo từng đợt. Điểm luyện tập và Mini Challenge không được dùng thay thế.</p><div id="growth-summary"></div><div class="scroll"><table class="vtab" id="growth-table"></table></div><h4>Lịch sử điều chỉnh lộ trình</h4><div id="adaptation-history"></div></div>
 <div class="card" id="pf" hidden><h3>Hồ sơ năng lực 4 kỹ năng</h3><div class="grid"><div id="rd"></div><div id="pl"></div></div><p class="cf">Điểm từng kỹ năng là tỉ lệ làm đúng trong các bài luyện (Viết do giáo viên chấm theo rubric). Độ tin cậy tăng khi làm nhiều câu hơn. Mức Level là thang mô tả nội bộ của hệ thống, chưa quy đổi sang CEFR.</p><div id="rec"></div></div>
+<div class="card" id="fb" hidden><h3>💬 Nhận xét của giáo viên</h3><div id="fbl"></div></div>
 <div class="card" id="tt" hidden><h3>🧑‍🏫 Giáo viên AI nhắc bạn</h3><ul id="tm" style="margin:6px 0 6px 18px"></ul><small>Giáo viên AI chỉ ghi nhận quá trình học (số câu, thời gian, số lần dán/sao chép) để hỗ trợ kịp thời; không dùng để chấm điểm và không lưu nội dung bạn gõ ngoài bài nộp.</small></div>
+<div class="card"><h3>Học liệu từ giáo viên</h3><p>Học liệu được giáo viên phát hành cho đúng lớp và nhóm của bạn.</p><a class="btn" href="materials.html">Mở học liệu lớp mình</a></div>
 <div class="card" id="lc"><h3>Bài học</h3><div id="ls"><small>Mở sau khi làm bài xếp Level.</small></div></div>
 <div class="card" id="ix-card" hidden>
 <h3>🎯 Interactive Learning Experience</h3>
@@ -22,6 +24,7 @@
 <a class="soon" href="soon.html?m=challenge" style="text-decoration:none"><b>🎯 AI Challenge</b><span class="badge">Đang nâng cấp</span><br><small>Tình huống và trò chơi từ vựng theo Level.</small></a>
 <a class="soon" href="soon.html?m=lv45" style="text-decoration:none"><b>🚀 Level 4–5</b><span class="badge">Đang nâng cấp</span><br><small>Học liệu giao tiếp thực tế và hội thoại tự nhiên.</small></a></div></div></main><script>if(location.hash.indexOf("#/")==0){location.replace(location.hash.indexOf("dashboard")>0||location.hash.indexOf("admin")>0?"teacher.html":"login.html")}</script><script src="js/config.js"></script><script src="js/app.js"></script>
 <script>const u=need();api({a:'orientationStatus'}).then(o=>{if(o.error){$('c').textContent=o.error;return}if(!o.done){location.replace('welcome.html');return}$('g').textContent=GL[u.grp]||u.grp;
+if(u.grp!='DC')api({a:'my_feedback'}).then(r=>{if(r&&r.rows&&r.rows.length){$('fb').hidden=false;$('fbl').innerHTML=r.rows.map(x=>'<p><small>'+esc(x.date)+'</small><br>'+esc(x.text)+'</p>').join('')}});
 if(u.grp!='DC')api({a:'tutor'}).then(r=>{if(r&&r.msgs&&r.msgs.length){$('tt').hidden=false;$('tm').innerHTML=r.msgs.map(m=>'<li>'+esc(m)+'</li>').join('')}});
 api({a:'me'}).then(p=>{if(p.error){$('c').innerHTML='<span class="bad">'+esc(p.error)+'</span>';return}
 let h='';
